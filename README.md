@@ -67,7 +67,7 @@ After adding or replacing art in `art/source/`, run `pip install pillow numpy sc
 
 Ordinary villagers come from `vc_sprite_villagers2_sheet.png` (men) and `vc_sprite_femalevillagers_sheet.png` (women), shown half and half. Building villagers (priests, fighters, watchmen, scholars, herbalists) come from `art/source/vc_sprite_<type>_sheet.png`; until a sheet exists, tinted ordinary villagers stand in. Which villagers wear a role is decided in `src/engine/villagers.ts`.
 
-All tunable numbers are in `src/engine/rules.ts`. Dialogue is in `src/engine/dialogue.ts`; codex pages and rule explanations are in `src/engine/codex.ts`.
+All tunable numbers are in `src/engine/rules.ts`. Dialogue is in `src/engine/dialogue.ts`; what villagers say on the Town screen is in `src/content/villager-comments.md` (plain text, edit it right on GitHub); codex pages and rule explanations are in `src/engine/codex.ts`.
 
 ### Notes
 

@@ -38,7 +38,7 @@ export default function BuildScreen({ ctx }: { ctx: Ctx }) {
                 <button
                   className="btn buy"
                   disabled={t.gold < RULES.restoreCost}
-                  onClick={() => ctx.update((g) => doRestore(g, b.id)) && ctx.toast(`${BUILDING_INFO[b.kind].name} restored.`)}
+                  onClick={() => ctx.update((g) => doRestore(g, b.id, ctx.today)) && ctx.toast(`${BUILDING_INFO[b.kind].name} restored.`)}
                 >
                   <img src={ICON.coin} alt="" />
                   {RULES.restoreCost}
@@ -67,7 +67,7 @@ export default function BuildScreen({ ctx }: { ctx: Ctx }) {
                 <button
                   className="btn buy"
                   disabled={!check.ok}
-                  onClick={() => ctx.update((g) => doBuild(g, k)) && ctx.toast(`${BUILDING_INFO[k].name} built.`)}
+                  onClick={() => ctx.update((g) => doBuild(g, k, ctx.today)) && ctx.toast(`${BUILDING_INFO[k].name} built.`)}
                 >
                   <img src={ICON.coin} alt="" />
                   {RULES.buildCost}
