@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import type { Ctx } from '../App';
-import { art, buildingArt, roleSprite, VILLAGERS } from '../art';
+import { art, buildingArt, roleSprite, villagerSprite } from '../art';
 import StatBar from '../components/StatBar';
 import { BUILDING_INFO } from '../engine/rules';
 import { makeRng } from '../engine/rng';
@@ -62,9 +62,11 @@ export default function TownScreen({ ctx }: { ctx: Ctx }) {
     const n = Math.min(24, Math.max(t.population > 0 ? 1 : 0, Math.round(t.population / 8)));
     const rng = makeRng(`villagers:${n}`);
     const roles = villagerRoles(t, n);
+    let ordinary = 0;
     return Array.from({ length: n }, (_, i) => {
       const role = roles[i];
-      const look = role ? roleSprite(role, i) : { src: VILLAGERS[i % VILLAGERS.length], standIn: false };
+      // ordinary villagers are counted on their own so they alternate man, woman, man ...
+      const look = role ? roleSprite(role, i) : { src: villagerSprite(ordinary++), standIn: false };
       const a = WALK[Math.floor(rng() * WALK.length)];
       const b = WALK[Math.floor(rng() * WALK.length)];
       return {

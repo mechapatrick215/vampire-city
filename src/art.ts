@@ -15,7 +15,16 @@ export const ICON = {
 
 export const moonFor = (c: Color) => ICON[c];
 
-export const VILLAGERS = Array.from({ length: manifest.villagers || 9 }, (_, i) => art(`villager_${i}`));
+/** Ordinary villagers: one sheet of men, one of women. */
+export const MEN = Array.from({ length: manifest.men }, (_, i) => art(`man_${i}`));
+export const WOMEN = Array.from({ length: manifest.women }, (_, i) => art(`woman_${i}`));
+
+/** The i-th ordinary villager in the crowd: alternately a man and a woman, so the mix is half and half. */
+export function villagerSprite(i: number): string {
+  const list = i % 2 === 0 ? MEN : WOMEN;
+  // step through each sheet with a stride so neighbours in the crowd don't look alike
+  return list[(Math.floor(i / 2) * 5) % list.length];
+}
 
 const roleCounts: Partial<Record<SpecialKind, number>> = (manifest as { roles?: Partial<Record<SpecialKind, number>> }).roles ?? {};
 
@@ -26,7 +35,7 @@ const roleCounts: Partial<Record<SpecialKind, number>> = (manifest as { roles?: 
 export function roleSprite(kind: SpecialKind, i: number): { src: string; standIn: boolean } {
   const n = roleCounts[kind] ?? 0;
   if (n > 0) return { src: art(`${ROLES[kind].file}_${i % n}`), standIn: false };
-  return { src: VILLAGERS[i % VILLAGERS.length], standIn: true };
+  return { src: villagerSprite(i), standIn: true };
 }
 
 export function buildingArt(b: Building, town: Town): string {
