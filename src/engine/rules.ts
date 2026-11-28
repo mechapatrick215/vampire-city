@@ -21,6 +21,8 @@ export const RULES = {
   partialAt: 0.5,
   partialPays: 0.33,
   questDayMinutes: 15,
+  /** Share of the villagers shown in town that work at each active special building (priests, fighters ...). */
+  roleShare: 0.12,
 };
 
 export function colorFor(performance: number): Color {

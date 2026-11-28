@@ -486,6 +486,35 @@ button {
   pointer-events: none;
 }
 
+.villager.role {
+  width: 4.8%;
+}
+
+/* Stand-ins until the real priest, fighter ... sprites are added: an ordinary villager, tinted. */
+.villager.stand-in {
+  filter: drop-shadow(0 0 1.5px var(--role-glow));
+}
+.villager.stand-in.role-temple {
+  --role-glow: #fff6c8;
+  filter: sepia(0.2) brightness(1.35) drop-shadow(0 0 1.5px var(--role-glow));
+}
+.villager.stand-in.role-trainingyard {
+  --role-glow: #e2412f;
+  filter: sepia(0.6) saturate(3) hue-rotate(-30deg) drop-shadow(0 0 1.5px var(--role-glow));
+}
+.villager.stand-in.role-watchtower {
+  --role-glow: #6aa8ff;
+  filter: sepia(0.5) saturate(2.5) hue-rotate(170deg) drop-shadow(0 0 1.5px var(--role-glow));
+}
+.villager.stand-in.role-library {
+  --role-glow: #b48cff;
+  filter: sepia(0.5) saturate(2.5) hue-rotate(220deg) drop-shadow(0 0 1.5px var(--role-glow));
+}
+.villager.stand-in.role-apothecary {
+  --role-glow: #6fdc7a;
+  filter: sepia(0.5) saturate(2.5) hue-rotate(60deg) drop-shadow(0 0 1.5px var(--role-glow));
+}
+
 @keyframes stroll {
   from {
     translate: 0 0;

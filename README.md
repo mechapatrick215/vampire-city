@@ -65,6 +65,8 @@ npm run build
 
 After adding or replacing art in `art/source/`, run `pip install pillow numpy scipy` once, then `python3 scripts/process_art.py`.
 
+Building villagers (priests, fighters, watchmen, scholars, herbalists) come from `art/source/vc_sprite_<type>_sheet.png`; until a sheet exists, tinted ordinary villagers stand in. Which villagers wear a role is decided in `src/engine/villagers.ts`.
+
 All tunable numbers are in `src/engine/rules.ts`. Dialogue is in `src/engine/dialogue.ts`; codex pages and rule explanations are in `src/engine/codex.ts`.
 
 ### Notes

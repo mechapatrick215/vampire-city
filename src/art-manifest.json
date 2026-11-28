@@ -36,5 +36,6 @@
     "vc_sprite_villagers_sheet"
   ],
   "villagers": 9,
-  "icons": 8
+  "icons": 8,
+  "roles": {}
 }

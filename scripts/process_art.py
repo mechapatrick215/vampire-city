@@ -5,6 +5,7 @@ Reads art/source/*.png and writes public/art/*.webp:
   - map backgrounds: resized to 540px wide
   - captain portrait: resized to 256px, background kept
   - sprite and icon sheets: cut into one file per figure (villager_0.webp, icon_0.webp ...)
+  - building villager sheets: vc_sprite_priests_sheet.png -> priest_0.webp, priest_1.webp ...
 
 Run it again after adding or replacing art:  python3 scripts/process_art.py
 Needs: pip install pillow numpy scipy
@@ -16,6 +17,15 @@ import sys
 import numpy as np
 from PIL import Image
 from scipy import ndimage
+
+# Villager sheets that belong to a special building: sheet name -> (building, file prefix)
+ROLE_SHEETS = {
+    "vc_sprite_priests_sheet": ("temple", "priest"),
+    "vc_sprite_fighters_sheet": ("trainingyard", "fighter"),
+    "vc_sprite_watchmen_sheet": ("watchtower", "watchman"),
+    "vc_sprite_scholars_sheet": ("library", "scholar"),
+    "vc_sprite_herbalists_sheet": ("apothecary", "herbalist"),
+}
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.path.join(ROOT, "art", "source")
@@ -100,7 +110,7 @@ def make_icons(im):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    manifest = {"files": [], "villagers": 0, "icons": 0}
+    manifest = {"files": [], "villagers": 0, "icons": 0, "roles": {}}
     for fname in sorted(os.listdir(SRC)):
         if not fname.endswith(".png"):
             continue
@@ -120,6 +130,15 @@ def main():
             for i, f in enumerate(figs):
                 save(fit(f, 96), f"villager_{i}")
             manifest["villagers"] = len(figs)
+        elif name in ROLE_SHEETS:
+            kind, prefix = ROLE_SHEETS[name]
+            figs = split_sheet(im)
+            for i, f in enumerate(figs):
+                save(fit(f, 96), f"{prefix}_{i}")
+            manifest["roles"][kind] = len(figs)
+        elif name.startswith("vc_sprite_"):
+            print("skipped", name, "- not a sheet this script knows; check the file name")
+            continue
         elif name == "vc_icon_ui_sheet":
             figs = split_sheet(im)
             for i, f in enumerate(figs):

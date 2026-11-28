@@ -7,6 +7,7 @@ import { easierOffer, newBoard, payout, questProgress, refreshBoard, canChoose }
 import { mondayOf, questWeekFor, localDate } from './time';
 import type { SleepRecord, Town, WorkoutRecord } from './types';
 import { lineCount } from './dialogue';
+import { villagerRoles } from './villagers';
 
 const withBuilding = (t: Town, kind: any): Town => ({ ...t, buildings: [...t.buildings, { id: kind, kind, status: 'active', slot: 99 }] });
 
@@ -289,5 +290,33 @@ describe('dialogue', () => {
   it('has 30 to 50 lines', () => {
     expect(lineCount()).toBeGreaterThanOrEqual(30);
     expect(lineCount()).toBeLessThanOrEqual(50);
+  });
+});
+
+describe('building villagers', () => {
+  it('none without special buildings', () => {
+    expect(villagerRoles(newTown(), 12).every((r) => r === null)).toBe(true);
+  });
+  it('an active temple brings a few priests', () => {
+    const roles = villagerRoles(withBuilding(newTown(), 'temple'), 24);
+    expect(roles.filter((r) => r === 'temple').length).toBe(3);
+    expect(roles.filter((r) => r === null).length).toBe(21);
+  });
+  it('a disused or ruined building brings none', () => {
+    const t = withBuilding(newTown(), 'trainingyard');
+    const disused: Town = { ...t, buildings: t.buildings.map((b) => (b.kind === 'trainingyard' ? { ...b, status: 'disused' } : b)) };
+    const ruin: Town = { ...t, buildings: t.buildings.map((b) => (b.kind === 'trainingyard' ? { ...b, status: 'ruin' } : b)) };
+    expect(villagerRoles(disused, 24).some((r) => r)).toBe(false);
+    expect(villagerRoles(ruin, 24).some((r) => r)).toBe(false);
+  });
+  it('all five buildings show, and ordinary villagers stay at least half', () => {
+    let t = newTown();
+    for (const k of ['temple', 'trainingyard', 'watchtower', 'library', 'apothecary']) t = withBuilding(t, k);
+    for (const n of [2, 5, 13, 24]) {
+      const roles = villagerRoles(t, n);
+      expect(roles.length).toBe(n);
+      expect(roles.filter((r) => r === null).length).toBeGreaterThanOrEqual(Math.ceil(n / 2));
+    }
+    expect(new Set(villagerRoles(t, 24).filter(Boolean)).size).toBe(5);
   });
 });

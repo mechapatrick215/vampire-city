@@ -1,4 +1,6 @@
-import type { Building, Color, Town } from './engine/types';
+import manifest from './art-manifest.json';
+import type { Building, Color, SpecialKind, Town } from './engine/types';
+import { ROLES } from './engine/villagers';
 
 export const art = (name: string) => `/art/${name}.webp`;
 
@@ -13,7 +15,19 @@ export const ICON = {
 
 export const moonFor = (c: Color) => ICON[c];
 
-export const VILLAGERS = Array.from({ length: 9 }, (_, i) => art(`villager_${i}`));
+export const VILLAGERS = Array.from({ length: manifest.villagers || 9 }, (_, i) => art(`villager_${i}`));
+
+const roleCounts: Partial<Record<SpecialKind, number>> = (manifest as { roles?: Partial<Record<SpecialKind, number>> }).roles ?? {};
+
+/**
+ * The picture for the i-th villager of a building's type (priest, fighter ...).
+ * Until the real sprite sheet is added, an ordinary villager stands in, tinted by CSS (class `role-<kind>`).
+ */
+export function roleSprite(kind: SpecialKind, i: number): { src: string; standIn: boolean } {
+  const n = roleCounts[kind] ?? 0;
+  if (n > 0) return { src: art(`${ROLES[kind].file}_${i % n}`), standIn: false };
+  return { src: VILLAGERS[i % VILLAGERS.length], standIn: true };
+}
 
 export function buildingArt(b: Building, town: Town): string {
   const v = b.variant || 'a';
