@@ -1,0 +1,158 @@
+import { useMemo, useState } from 'react';
+import type { Ctx } from '../App';
+import { art, buildingArt, VILLAGERS } from '../art';
+import StatBar from '../components/StatBar';
+import { BUILDING_INFO } from '../engine/rules';
+import { makeRng } from '../engine/rng';
+import type { Building } from '../engine/types';
+
+/**
+ * Where buildings stand on the day map, as % of the map (x = centre, y = bottom edge).
+ * Slots 0-5 are the starting buildings; new buildings take the next free slot.
+ */
+const SLOTS: { x: number; y: number; w: number }[] = [
+  { x: 20, y: 71, w: 26 }, // 0 dock, on the pier
+  { x: 45, y: 36, w: 27 }, // 1 town hall, upper clearing
+  { x: 84, y: 22, w: 30 }, // 2 forest edge
+  { x: 27, y: 50, w: 21 }, // 3 dwelling
+  { x: 69, y: 34, w: 20 }, // 4 dwelling
+  { x: 72, y: 54, w: 21 }, // 5 dwelling
+  { x: 49, y: 56, w: 22 },
+  { x: 27, y: 30, w: 20 },
+  { x: 86, y: 45, w: 20 },
+  { x: 12, y: 42, w: 19 },
+  { x: 58, y: 70, w: 21 },
+  { x: 44, y: 84, w: 20 },
+  { x: 40, y: 18, w: 19 },
+  { x: 62, y: 21, w: 19 },
+  { x: 11, y: 57, w: 18 },
+  { x: 56, y: 95, w: 20 },
+  { x: 83, y: 67, w: 20 },
+  { x: 35, y: 67, w: 20 },
+  { x: 22, y: 19, w: 18 },
+  { x: 73, y: 83, w: 20 },
+];
+
+/** Tall or narrow pictures are drawn a little smaller so they don't tower over the town. */
+const KIND_SCALE: Partial<Record<Building['kind'], number>> = { watchtower: 0.6, library: 0.75, temple: 0.95, apothecary: 0.9, trainingyard: 1.1 };
+
+function slotPos(slot: number) {
+  if (slot < SLOTS.length) return SLOTS[slot];
+  // Beyond the planned spots: spread along the path, slightly smaller.
+  const rng = makeRng(`slot${slot}`);
+  return { x: 15 + rng() * 70, y: 20 + rng() * 70, w: 17 };
+}
+
+/** Open ground the villagers stroll between. */
+const WALK = [
+  [40, 42], [55, 40], [45, 47], [60, 47], [38, 56], [52, 58], [28, 62], [44, 66], [62, 44], [35, 33], [48, 30], [30, 72], [40, 74], [58, 56],
+];
+
+function isNight(now: Date) {
+  const h = now.getHours();
+  return h >= 19 || h < 6;
+}
+
+export default function TownScreen({ ctx }: { ctx: Ctx }) {
+  const t = ctx.game.town;
+  const [picked, setPicked] = useState<Building | null>(null);
+  const [night, setNight] = useState(() => isNight(ctx.now));
+  const villagers = useMemo(() => {
+    const n = Math.min(24, Math.max(t.population > 0 ? 1 : 0, Math.round(t.population / 8)));
+    const rng = makeRng(`villagers:${n}`);
+    return Array.from({ length: n }, (_, i) => {
+      const a = WALK[Math.floor(rng() * WALK.length)];
+      const b = WALK[Math.floor(rng() * WALK.length)];
+      return {
+        i,
+        sprite: VILLAGERS[i % VILLAGERS.length],
+        x1: a[0] + (rng() - 0.5) * 6,
+        y1: a[1] + (rng() - 0.5) * 4,
+        dx: b[0] - a[0],
+        dy: b[1] - a[1],
+        dur: 14 + rng() * 16,
+        delay: -rng() * 20,
+      };
+    });
+  }, [t.population]);
+
+  const sorted = [...t.buildings].sort((a, b) => slotPos(a.slot).y - slotPos(b.slot).y);
+  const shownVamps = Math.min(5, t.vampires);
+
+  return (
+    <div className="stack">
+      <StatBar ctx={ctx} />
+      <div className={`map ${night ? 'night' : ''}`} style={{ backgroundImage: `url(${art('vc_map_town_day')})` }}>
+        {sorted.map((b) => {
+          const p = slotPos(b.slot);
+          return (
+            <button
+              key={b.id}
+              className={`bldg ${b.status}`}
+              style={{ left: `${p.x}%`, top: `${p.y}%`, width: `${p.w * (KIND_SCALE[b.kind] ?? 1)}%`, zIndex: Math.round(p.y * 10) }}
+              onClick={() => setPicked(b)}
+              aria-label={`${BUILDING_INFO[b.kind].name}${b.status !== 'active' ? ` (${b.status})` : ''}`}
+            >
+              <img src={buildingArt(b, t)} alt="" draggable={false} />
+            </button>
+          );
+        })}
+        {villagers.map((v) => (
+          <img
+            key={v.i}
+            className="villager"
+            src={v.sprite}
+            alt=""
+            style={
+              {
+                left: `${v.x1}%`,
+                top: `${v.y1}%`,
+                zIndex: Math.round(v.y1 * 10) + 1,
+                '--dx': `${v.dx * 3.6}px`,
+                '--dy': `${v.dy * 6.4}px`,
+                animationDuration: `${v.dur}s, 0.6s`,
+                animationDelay: `${v.delay}s, 0s`,
+              } as React.CSSProperties
+            }
+          />
+        ))}
+        {Array.from({ length: shownVamps }, (_, i) => (
+          <img
+            key={`v${i}`}
+            className="vampire"
+            src={art('vc_npc_vampire_silhouette')}
+            alt="A vampire"
+            style={{ left: `${76 + (i % 3) * 7 - (i > 2 ? 4 : 0)}%`, top: `${29 + Math.floor(i / 3) * 5}%`, animationDelay: `${i * 0.7}s` }}
+          />
+        ))}
+        <button className="daynight" onClick={() => setNight((n) => !n)} aria-label={night ? 'Show day' : 'Show night'}>
+          {night ? 'Night' : 'Day'}
+        </button>
+      </div>
+
+      {picked && (
+        <div className="panel picked">
+          <img src={buildingArt(picked, t)} alt="" />
+          <div>
+            <h3>
+              {BUILDING_INFO[picked.kind].name}
+              {picked.status !== 'active' && <span className={`tag ${picked.status}`}>{picked.status}</span>}
+            </h3>
+            <p className="muted">{BUILDING_INFO[picked.kind].effect}</p>
+            {picked.status !== 'active' && (
+              <button className="btn small" onClick={() => ctx.setTab('build')}>
+                Restore in the build menu
+              </button>
+            )}
+          </div>
+          <button className="close" onClick={() => setPicked(null)} aria-label="Close">
+            ×
+          </button>
+        </div>
+      )}
+      <p className="muted center small">
+        {t.fallCount > 0 ? `Settlement #${t.fallCount + 1}. ` : ''}Tap a building to see what it does.
+      </p>
+    </div>
+  );
+}

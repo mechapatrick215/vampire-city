@@ -1,0 +1,157 @@
+import type { RuleKey } from './types';
+
+/** Short rule explanations shown when you tap a number in the morning recap. */
+export const RULE_TEXT: Record<RuleKey, { title: string; body: string }> = {
+  'sleep-color': {
+    title: 'Night colour',
+    body: 'Each night is coloured by your WHOOP sleep performance: green at 85% and up, amber from 70% to under 85%, red under 70%. Naps are ignored.',
+  },
+  growth: { title: 'Growth', body: 'Every green night brings 2 new villagers, up to the population cap.' },
+  cap: { title: 'Population cap', body: 'Each active dwelling houses 50 villagers. Build dwellings (75 gold) to grow past the cap.' },
+  warnings: {
+    title: 'Warnings',
+    body: 'Vampires start hidden. The first two red nights bring ominous warnings. The third red night makes them appear.',
+  },
+  'vampire-arrival': { title: 'Vampire arrivals', body: 'Once vampires have appeared, every red night adds 1 more.' },
+  'vampire-losses': {
+    title: 'Vampire losses',
+    body: 'Every amber or red night costs 1 villager per vampire that was in town at dusk. Green nights cost nothing.',
+  },
+  'vampire-removal': {
+    title: 'Driving vampires out',
+    body: 'Green nights in a row push vampires out. 1st green: 50% chance to remove 1. 2nd: remove 1. 3rd and beyond: remove 1, plus a 50% chance of a second. The Apothecary adds 25 points to each chance.',
+  },
+  gold: { title: 'Gold', body: 'Every minute of a WHOOP workout from Monday to Saturday earns 1 gold, credited when the workout syncs.' },
+  sunday: { title: 'Sunday rest', body: 'Sunday workouts earn no gold and count toward no quest. Rest is part of the game.' },
+  disuse: {
+    title: 'Disuse (15:1 rule)',
+    body: 'After each night, if there are fewer than 15 villagers per active building (not counting dwellings), there is a 50% chance one building falls into disuse. Restore it for 40 gold.',
+  },
+  'dwelling-disuse': {
+    title: 'Dwelling disuse',
+    body: 'If everyone would still fit without one dwelling, there is a 50% chance one falls into disuse after a night. The last dwelling never does. Restore for 40 gold.',
+  },
+  fall: {
+    title: 'The fall',
+    body: 'When the population reaches 0 the town falls. New settlers start again with 100 villagers, and every extra building stays behind as a ruin you can restore for 40 gold.',
+  },
+  watchtower: { title: 'Watchtower', body: '25% chance to halve vampire losses on an amber or red night.' },
+  temple: { title: 'Temple', body: '50% chance a red night counts as amber for vampire effects (no warning, no new vampire). Villagers can still be lost.' },
+  apothecary: { title: 'Apothecary', body: '+25 percentage points to each green-night removal chance (50% becomes 75%).' },
+  trainingyard: { title: 'Training Yard', body: '+20% gold on weekly quest rewards.' },
+  quests: {
+    title: 'Weekly quests',
+    body: 'One quest runs Monday to Saturday. Reach 50% for a third of the reward, 100% for all of it. Paid out on Sunday. Swap freely until Wednesday.',
+  },
+  'no-record': { title: 'No sleep record', body: 'A night WHOOP did not record is a non-event. Nothing happens, and streaks are neither broken nor extended.' },
+};
+
+export interface CodexPage {
+  id: string;
+  title: string;
+  kind: 'mechanics' | 'lore';
+  /** How it unlocks, shown while locked. */
+  hint: string;
+  body: string[];
+}
+
+export const CODEX: CodexPage[] = [
+  {
+    id: 'arrival',
+    title: 'The Landing',
+    kind: 'lore',
+    hint: 'Open the game.',
+    body: [
+      'The settlers came ashore at the old dock with a hundred souls, three houses and a hall. The captain chose this cove because the land was good and the price was cheap.',
+      'The price was cheap for a reason. The forest behind the town hides the ruins of a settlement that came before.',
+    ],
+  },
+  {
+    id: 'mech-nights',
+    title: 'How nights work',
+    kind: 'mechanics',
+    hint: 'Build the Library.',
+    body: [
+      'Each WHOOP main sleep resolves one night, in this order: the night colour, the Temple roll, warnings or new vampires, losses, then growth and vampire removal, then the fall check, then disuse.',
+      'Losses use the vampires who were in town at dusk, so a new vampire starts biting on the next bad night, not the one it arrived.',
+      'Every roll is seeded by the date, so replaying a night always gives the same result.',
+    ],
+  },
+  {
+    id: 'mech-buildings',
+    title: 'The builders’ ledger',
+    kind: 'mechanics',
+    hint: 'Build the Library.',
+    body: [
+      'New buildings and dwellings cost 75 gold. Restoring a disused building or a ruin costs 40.',
+      'Each kind of special building can only stand once. A town of fewer than 15 villagers per special building cannot keep them all running.',
+      'Disused buildings keep their place but lose their effect. Ruins survive a fall.',
+    ],
+  },
+  {
+    id: 'mech-quests',
+    title: 'The quest board',
+    kind: 'mechanics',
+    hint: 'Build the Library.',
+    body: [
+      'Finishing a quest unlocks a harder version, which pays in proportion: 180 minutes pays 1.2 times what 150 minutes does.',
+      'If you have not picked by Monday, the easier of the two offers starts on its own. Rerolling the offers costs 10 gold, once a week.',
+      'Abandoning is allowed, but you must wait until the next day to pick again.',
+    ],
+  },
+  {
+    id: 'lore-vampires',
+    title: 'The Long Night',
+    kind: 'lore',
+    hint: 'Meet the vampires.',
+    body: [
+      'They do not storm walls. They wait for a town to grow tired, then walk in through the gaps that tired people leave.',
+      'The old settlers called them the Long Night. Their ledgers stop mid-sentence.',
+    ],
+  },
+  {
+    id: 'lore-streak',
+    title: 'Three Quiet Nights',
+    kind: 'lore',
+    hint: 'Sleep green three nights in a row.',
+    body: ['A rested town hums. The fiends cannot abide the sound of it, the way a fever cannot abide cold water.'],
+  },
+  {
+    id: 'lore-week',
+    title: 'Seven Green Moons',
+    kind: 'lore',
+    hint: 'Sleep green seven nights in a row.',
+    body: ['The captain hung a lantern on the dock for every good night that week. Sailors far out to sea took it for a lighthouse.'],
+  },
+  {
+    id: 'lore-ruins',
+    title: 'Those Who Came Before',
+    kind: 'lore',
+    hint: 'Survive a fall, or build the Library.',
+    body: [
+      'The ruins in the forest were a town much like this one. Their library still stands, half-roofed, and its last shelf holds a single warning carved into the wood:',
+      '“The dark only takes the weary.”',
+    ],
+  },
+  {
+    id: 'lore-fall',
+    title: 'Ashes and Timber',
+    kind: 'lore',
+    hint: 'Let the town fall.',
+    body: ['A fallen town is not an empty one. Its timbers remember where the walls stood, and new hands can raise them again.'],
+  },
+  {
+    id: 'lore-city',
+    title: 'From Village to City',
+    kind: 'lore',
+    hint: 'Reach 200 villagers.',
+    body: ['Two hundred souls. The captain stopped calling it a settlement and started calling it a city.'],
+  },
+  {
+    id: 'lore-quest',
+    title: 'The Captain’s Purse',
+    kind: 'lore',
+    hint: 'Complete a weekly quest.',
+    body: ['The captain pays every promise in full. It is the only way he knows to keep a crew.'],
+  },
+];
