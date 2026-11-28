@@ -1,10 +1,11 @@
 import { useMemo, useState } from 'react';
 import type { Ctx } from '../App';
-import { art, buildingArt, VILLAGERS } from '../art';
+import { art, buildingArt, roleSprite, VILLAGERS } from '../art';
 import StatBar from '../components/StatBar';
 import { BUILDING_INFO } from '../engine/rules';
 import { makeRng } from '../engine/rng';
 import type { Building } from '../engine/types';
+import { ROLES, villagerRoles } from '../engine/villagers';
 
 /**
  * Where buildings stand on the day map, as % of the map (x = centre, y = bottom edge).
@@ -60,12 +61,17 @@ export default function TownScreen({ ctx }: { ctx: Ctx }) {
   const villagers = useMemo(() => {
     const n = Math.min(24, Math.max(t.population > 0 ? 1 : 0, Math.round(t.population / 8)));
     const rng = makeRng(`villagers:${n}`);
+    const roles = villagerRoles(t, n);
     return Array.from({ length: n }, (_, i) => {
+      const role = roles[i];
+      const look = role ? roleSprite(role, i) : { src: VILLAGERS[i % VILLAGERS.length], standIn: false };
       const a = WALK[Math.floor(rng() * WALK.length)];
       const b = WALK[Math.floor(rng() * WALK.length)];
       return {
         i,
-        sprite: VILLAGERS[i % VILLAGERS.length],
+        sprite: look.src,
+        role,
+        standIn: look.standIn,
         x1: a[0] + (rng() - 0.5) * 6,
         y1: a[1] + (rng() - 0.5) * 4,
         dx: b[0] - a[0],
@@ -74,7 +80,7 @@ export default function TownScreen({ ctx }: { ctx: Ctx }) {
         delay: -rng() * 20,
       };
     });
-  }, [t.population]);
+  }, [t.population, t.buildings]);
 
   const sorted = [...t.buildings].sort((a, b) => slotPos(a.slot).y - slotPos(b.slot).y);
   const shownVamps = Math.min(5, t.vampires);
@@ -100,9 +106,9 @@ export default function TownScreen({ ctx }: { ctx: Ctx }) {
         {villagers.map((v) => (
           <img
             key={v.i}
-            className="villager"
+            className={`villager${v.role ? ` role role-${v.role}` : ''}${v.standIn ? ' stand-in' : ''}`}
             src={v.sprite}
-            alt=""
+            alt={v.role ? ROLES[v.role].name : ''}
             style={
               {
                 left: `${v.x1}%`,
