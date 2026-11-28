@@ -1,5 +1,5 @@
 // Vampire City service worker: lets the app open offline and keeps the art cached.
-const CACHE = 'vc-v1';
+const CACHE = 'vc-v2';
 const SHELL = ['/', '/manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {
