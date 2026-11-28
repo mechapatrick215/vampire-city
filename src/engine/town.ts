@@ -1,0 +1,106 @@
+import { RULES, SPECIALS } from './rules';
+import type { Building, BuildingKind, SpecialKind, Town } from './types';
+
+const START_KINDS: { kind: BuildingKind; variant?: 'a' | 'b' | 'c' }[] = [
+  { kind: 'dock' },
+  { kind: 'townhall' },
+  { kind: 'forestedge' },
+  { kind: 'dwelling', variant: 'a' },
+  { kind: 'dwelling', variant: 'b' },
+  { kind: 'dwelling', variant: 'c' },
+];
+
+export function startingBuildings(): Building[] {
+  return START_KINDS.map((b, i) => ({ id: `start-${i}`, kind: b.kind, variant: b.variant, status: 'active', slot: i }));
+}
+
+export function newTown(): Town {
+  return {
+    population: RULES.startPopulation,
+    gold: 0,
+    vampires: 0,
+    redWarnings: 0,
+    vampiresRevealed: false,
+    greenStreak: 0,
+    buildings: startingBuildings(),
+    fallCount: 0,
+    lastColor: null,
+  };
+}
+
+export function cloneTown(t: Town): Town {
+  return { ...t, buildings: t.buildings.map((b) => ({ ...b })) };
+}
+
+export function activeDwellings(t: Town): Building[] {
+  return t.buildings.filter((b) => b.kind === 'dwelling' && b.status === 'active');
+}
+
+export function populationCap(t: Town): number {
+  return activeDwellings(t).length * RULES.perDwellingCap;
+}
+
+export function activeSpecials(t: Town): Building[] {
+  return t.buildings.filter((b) => (SPECIALS as string[]).includes(b.kind) && b.status === 'active');
+}
+
+export function hasActive(t: Town, kind: SpecialKind): boolean {
+  return t.buildings.some((b) => b.kind === kind && b.status === 'active');
+}
+
+export function nextSlot(t: Town): number {
+  const used = new Set(t.buildings.map((b) => b.slot));
+  let s = 0;
+  while (used.has(s)) s++;
+  return s;
+}
+
+/** Can a new building of this kind be raised? Specials are one of each (restore the old one instead). */
+export function canBuild(t: Town, kind: SpecialKind | 'dwelling'): { ok: boolean; reason?: string } {
+  if (t.gold < RULES.buildCost) return { ok: false, reason: `Needs ${RULES.buildCost} gold` };
+  if (kind !== 'dwelling') {
+    const existing = t.buildings.find((b) => b.kind === kind);
+    if (existing) return { ok: false, reason: existing.status === 'active' ? 'Already built' : 'Restore it instead' };
+  }
+  return { ok: true };
+}
+
+export function build(t: Town, kind: SpecialKind | 'dwelling', id: string): Town {
+  const check = canBuild(t, kind);
+  if (!check.ok) throw new Error(check.reason);
+  const next = cloneTown(t);
+  next.gold -= RULES.buildCost;
+  const variants = ['a', 'b', 'c'] as const;
+  const dwellCount = t.buildings.filter((b) => b.kind === 'dwelling').length;
+  next.buildings.push({
+    id,
+    kind,
+    status: 'active',
+    slot: nextSlot(t),
+    variant: kind === 'dwelling' ? variants[dwellCount % 3] : undefined,
+  });
+  return next;
+}
+
+export function restore(t: Town, buildingId: string): Town {
+  const b = t.buildings.find((x) => x.id === buildingId);
+  if (!b || b.status === 'active') throw new Error('Nothing to restore');
+  if (t.gold < RULES.restoreCost) throw new Error(`Needs ${RULES.restoreCost} gold`);
+  const next = cloneTown(t);
+  next.gold -= RULES.restoreCost;
+  next.buildings.find((x) => x.id === buildingId)!.status = 'active';
+  return next;
+}
+
+/**
+ * The town falls: new settlers arrive and start from the starting state.
+ * Everything else from the old town stays behind as ruins that can be restored for 40 gold.
+ */
+export function fallTown(t: Town): Town {
+  const fresh = newTown();
+  const startIds = new Set(fresh.buildings.map((b) => b.id));
+  const ruins = t.buildings
+    .filter((b) => !startIds.has(b.id))
+    .map((b) => ({ ...b, status: 'ruin' as const }));
+  return { ...fresh, buildings: [...fresh.buildings, ...ruins], fallCount: t.fallCount + 1 };
+}
