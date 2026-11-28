@@ -13,7 +13,7 @@ export default function StatBar({ ctx }: { ctx: Ctx }) {
         <b>{t.gold}</b>
       </button>
       <button className="stat" onClick={() => ctx.showRule('cap')} aria-label={`Population ${t.population} of ${cap}`}>
-        <img src="/art/villager_1.webp" alt="" className="tall" />
+        <img src="/art/man_1.webp" alt="" className="tall" />
         <b>
           {t.population}
           <small>/{cap}</small>

@@ -4,7 +4,7 @@ Reads art/source/*.png and writes public/art/*.webp:
   - buildings, ruins, the vampire: plain background removed, cropped, max 320px
   - map backgrounds: resized to 540px wide
   - captain portrait: resized to 256px, background kept
-  - sprite and icon sheets: cut into one file per figure (villager_0.webp, icon_0.webp ...)
+  - sprite and icon sheets: cut into one file per figure (man_0.webp, woman_0.webp, icon_0.webp ...)
   - building villager sheets: vc_sprite_priests_sheet.png -> priest_0.webp, priest_1.webp ...
 
 Run it again after adding or replacing art:  python3 scripts/process_art.py
@@ -17,6 +17,12 @@ import sys
 import numpy as np
 from PIL import Image
 from scipy import ndimage
+
+# Ordinary villager sheets: sheet name -> (file prefix, manifest count) for man_0.webp, woman_0.webp ...
+VILLAGER_SHEETS = {
+    "vc_sprite_villagers2_sheet": ("man", "men"),
+    "vc_sprite_femalevillagers_sheet": ("woman", "women"),
+}
 
 # Villager sheets that belong to a special building: sheet name -> (building, file prefix)
 ROLE_SHEETS = {
@@ -79,19 +85,35 @@ def save(im, name):
     return path
 
 
-def split_sheet(im, min_area_ratio=0.15):
-    """Cut a sheet into separate figures, ordered top-to-bottom then left-to-right."""
+def split_sheet(im, min_area_ratio=0.15, join=12, any_rows=False):
+    """Cut a sheet into separate figures, ordered top-to-bottom then left-to-right.
+
+    join: how far apart (in pixels) pieces can be and still count as one figure (e.g. a held tool).
+    any_rows: find the rows from the figures themselves instead of assuming two.
+    """
     cut = remove_background(im, keep_ratio=0)
     alpha = np.asarray(cut)[:, :, 3] > 0
     # join nearby fragments (e.g. a held tool) into one figure
-    joined = ndimage.binary_dilation(alpha, iterations=12)
+    joined = ndimage.binary_dilation(alpha, iterations=join)
     labels, n = ndimage.label(joined)
     boxes = ndimage.find_objects(labels)
     areas = [((s[0].stop - s[0].start) * (s[1].stop - s[1].start), s) for s in boxes]
     biggest = max(a for a, _ in areas)
     figs = [s for a, s in areas if a >= biggest * min_area_ratio]
-    row_h = im.height / 2
-    figs.sort(key=lambda s: (int(((s[0].start + s[0].stop) / 2) // row_h), s[1].start))
+    if any_rows:
+        figs.sort(key=lambda s: (s[0].start + s[0].stop) / 2)
+        typical = np.median([s[0].stop - s[0].start for s in figs])
+        rows, last = [], None
+        for s in figs:
+            mid = (s[0].start + s[0].stop) / 2
+            if last is None or mid - last > typical / 2:
+                rows.append([])
+            rows[-1].append(s)
+            last = mid
+        figs = [s for row in rows for s in sorted(row, key=lambda s: s[1].start)]
+    else:
+        row_h = im.height / 2
+        figs.sort(key=lambda s: (int(((s[0].start + s[0].stop) / 2) // row_h), s[1].start))
     out = []
     for s in figs:
         box = (s[1].start, s[0].start, s[1].stop, s[0].stop)
@@ -149,7 +171,7 @@ def make_icons(im):
 
 def main():
     os.makedirs(OUT, exist_ok=True)
-    manifest = {"files": [], "villagers": 0, "icons": 0, "roles": {}}
+    manifest = {"files": [], "men": 0, "women": 0, "icons": 0, "roles": {}}
     for fname in sorted(os.listdir(SRC)):
         if not fname.endswith(".png"):
             continue
@@ -164,11 +186,13 @@ def main():
             save(out, name)
         elif name == "vc_npc_captain_portrait":
             save(fit(im.convert("RGB"), 256), name)
-        elif name == "vc_sprite_villagers_sheet":
-            figs = split_sheet(im)
+        elif name in VILLAGER_SHEETS:
+            # Ordinary villagers: one sheet of men, one of women. Figures stand close, so join less.
+            prefix, key = VILLAGER_SHEETS[name]
+            figs = split_sheet(im, join=4, any_rows=True)
             for i, f in enumerate(figs):
-                save(fit(f, 96), f"villager_{i}")
-            manifest["villagers"] = len(figs)
+                save(fit(f, 96), f"{prefix}_{i}")
+            manifest[key] = len(figs)
         elif name in ROLE_SHEETS:
             kind, prefix = ROLE_SHEETS[name]
             figs = split_row(im)

@@ -42,7 +42,7 @@ function RecapCard({ recap, ctx, hero }: { recap: Recap; ctx: Ctx; hero?: boolea
             <small>gold from {recap.workoutMinutes} min</small>
           </button>
           <button className="tile" onClick={rule(popRule)}>
-            <img src="/art/villager_5.webp" alt="" className="tall" />
+            <img src="/art/woman_6.webp" alt="" className="tall" />
             <b>{recap.popAfter}</b>
             <small>
               villagers <Delta n={recap.popAfter - recap.popBefore} />
