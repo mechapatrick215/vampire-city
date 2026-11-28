@@ -27,6 +27,8 @@ You only do this once. After that, every change merged into `main` updates the a
    - Name `WHOOP_CLIENT_ID`, value: the Client ID from your WHOOP developer dashboard.
    - Name `WHOOP_CLIENT_SECRET`, value: the Client Secret from the same page.
 
+   In the WHOOP developer dashboard, the app must have at least the **read:sleep** and **read:workout** scopes ticked.
+
    Paste these only into Vercel. Never into a chat, an email or a file in the repository.
 4. Click **Deploy**. When it finishes, Vercel shows your address, something like `https://vampire-city.vercel.app` (yours may have extra letters). Write it down.
 

@@ -22,7 +22,9 @@ import { createCipheriv, createDecipheriv, createHash, createHmac, randomBytes, 
 const WHOOP_AUTH = 'https://api.prod.whoop.com/oauth/oauth2/auth';
 const WHOOP_TOKEN = 'https://api.prod.whoop.com/oauth/oauth2/token';
 const WHOOP_API = 'https://api.prod.whoop.com/developer';
-const SCOPES = 'read:sleep read:workout read:profile offline';
+// Must be scopes ticked on the WHOOP developer app, or WHOOP answers "invalid_scope".
+// "offline" is not a checkbox there; it asks for a refresh token so you stay signed in.
+const SCOPES = 'offline read:sleep read:workout';
 const COOKIE = 'vc_session';
 const MAX_PAGES = 12;
 
