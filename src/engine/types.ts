@@ -156,6 +156,13 @@ export interface QuestBoard {
   history: QuestResult[];
 }
 
+/** A building change the villagers talk about on the day `showOn`. */
+export interface TownNews {
+  kind: BuildingKind;
+  change: 'built' | 'disused' | 'restored';
+  showOn: string;
+}
+
 export interface GameState {
   version: 1;
   startedAt: string;
@@ -171,4 +178,6 @@ export interface GameState {
   pending: { minutes: number; gold: number; events: RecapEvent[] };
   lastSyncAt: string | null;
   nextId: number;
+  /** Recent building changes, for the villagers' comments. Missing in older saves. */
+  news?: TownNews[];
 }

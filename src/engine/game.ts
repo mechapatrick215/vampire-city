@@ -1,3 +1,4 @@
+import { addNews, nextDay } from './chatter';
 import { DIALOGUE, pickLine, type DialogueTopic } from './dialogue';
 import { resolveNight } from './night';
 import { abandon, canChoose, questProgress, refreshBoard, rerollOffers, review, startQuest, newBoard } from './quests';
@@ -111,6 +112,11 @@ function nightToRecap(state: GameState, sleep: SleepRecord, today: string, seedK
   state.nights.push(log);
   for (const n of state.nights.slice(0, -KEEP_SNAPSHOTS)) delete n.townBefore;
   state.processedSleepIds.push(sleep.id);
+  // Buildings that fell into disuse last night are talked about today.
+  for (const b of result.town.buildings) {
+    const was = before.buildings.find((x) => x.id === b.id);
+    if (!result.fell && was?.status === 'active' && b.status === 'disused') addNews(state, b.kind, 'disused', date);
+  }
   state.town = result.town;
 
   const events: RecapEvent[] = [];
@@ -206,17 +212,19 @@ export function tick(prev: GameState, today: string): GameState {
 
 // ---------- player actions ----------
 
-export function doBuild(prev: GameState, kind: SpecialKind | 'dwelling'): GameState {
+export function doBuild(prev: GameState, kind: SpecialKind | 'dwelling', today?: string): GameState {
   const state = clone(prev);
   state.town = build(state.town, kind, `b${state.nextId++}`);
+  if (today) addNews(state, kind, 'built', nextDay(today));
   if (kind === 'library') unlock(state, 'library');
   return state;
 }
 
-export function doRestore(prev: GameState, buildingId: string): GameState {
+export function doRestore(prev: GameState, buildingId: string, today?: string): GameState {
   const state = clone(prev);
   const b = state.town.buildings.find((x) => x.id === buildingId);
   state.town = restore(state.town, buildingId);
+  if (b && today) addNews(state, b.kind, 'restored', nextDay(today));
   if (b?.kind === 'library') unlock(state, 'library');
   return state;
 }

@@ -1,7 +1,9 @@
-import { useMemo, useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import type { Ctx } from '../App';
 import { art, buildingArt, roleSprite, villagerSprite } from '../art';
 import StatBar from '../components/StatBar';
+import VillagerChatter from '../components/VillagerChatter';
+import { newsFor } from '../engine/chatter';
 import { BUILDING_INFO } from '../engine/rules';
 import { makeRng } from '../engine/rng';
 import type { Building } from '../engine/types';
@@ -58,6 +60,8 @@ export default function TownScreen({ ctx }: { ctx: Ctx }) {
   const t = ctx.game.town;
   const [picked, setPicked] = useState<Building | null>(null);
   const [night, setNight] = useState(() => isNight(ctx.now));
+  const mapRef = useRef<HTMLDivElement>(null);
+  const villagerEls = useRef<(HTMLElement | null)[]>([]);
   const villagers = useMemo(() => {
     const n = Math.min(24, Math.max(t.population > 0 ? 1 : 0, Math.round(t.population / 8)));
     const rng = makeRng(`villagers:${n}`);
@@ -90,7 +94,7 @@ export default function TownScreen({ ctx }: { ctx: Ctx }) {
   return (
     <div className="stack">
       <StatBar ctx={ctx} />
-      <div className={`map ${night ? 'night' : ''}`} style={{ backgroundImage: `url(${art('vc_map_town_day')})` }}>
+      <div ref={mapRef} className={`map ${night ? 'night' : ''}`} style={{ backgroundImage: `url(${art('vc_map_town_day')})` }}>
         {sorted.map((b) => {
           const p = slotPos(b.slot);
           return (
@@ -108,6 +112,9 @@ export default function TownScreen({ ctx }: { ctx: Ctx }) {
         {villagers.map((v) => (
           <img
             key={v.i}
+            ref={(el) => {
+              villagerEls.current[v.i] = el;
+            }}
             className={`villager${v.role ? ` role role-${v.role}` : ''}${v.standIn ? ' stand-in' : ''}`}
             src={v.sprite}
             alt={v.role ? ROLES[v.role].name : ''}
@@ -133,6 +140,14 @@ export default function TownScreen({ ctx }: { ctx: Ctx }) {
             style={{ left: `${76 + (i % 3) * 7 - (i > 2 ? 4 : 0)}%`, top: `${29 + Math.floor(i / 3) * 5}%`, animationDelay: `${i * 0.7}s` }}
           />
         ))}
+        <VillagerChatter
+          mapRef={mapRef}
+          speakers={villagerEls}
+          roles={villagers.map((v) => v.role)}
+          color={t.lastColor ?? 'amber'}
+          today={ctx.today}
+          news={newsFor(ctx.game, ctx.today)}
+        />
         <button className="daynight" onClick={() => setNight((n) => !n)} aria-label={night ? 'Show day' : 'Show night'}>
           {night ? 'Night' : 'Day'}
         </button>
