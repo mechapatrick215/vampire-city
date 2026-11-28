@@ -33,6 +33,6 @@ export default defineConfig(({ mode }) => {
     plugins: [react(), localApi()],
     server: { port: 3000, strictPort: true, host: true },
     preview: { port: 3000 },
-    test: { include: ['src/**/*.test.ts'] },
+    test: { include: ['src/**/*.test.ts', 'tests/**/*.test.ts'] },
   } as any;
 });

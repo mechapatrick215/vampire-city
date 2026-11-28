@@ -153,7 +153,7 @@ async function tokenRequest(params: Record<string, string>): Promise<Session> {
   return {
     access_token: j.access_token,
     refresh_token: j.refresh_token,
-    expires_at: Date.now() + (Number(j.expires_in) || 3600) * 1000 - 60_000,
+    expires_at: Date.now() + (Number.isFinite(Number(j.expires_in)) ? Number(j.expires_in) : 3600) * 1000 - 60_000,
   };
 }
 
@@ -180,7 +180,7 @@ async function collect(session: Session, path: string, start: string): Promise<a
   for (let page = 0; page < MAX_PAGES; page++) {
     const q: Record<string, string> = { start, limit: '25' };
     if (next) q.nextToken = next;
-    const j = await whoopGet(session, path, q);
+    const j: any = await whoopGet(session, path, q);
     out.push(...(j.records || []));
     next = j.next_token || undefined;
     if (!next) break;
