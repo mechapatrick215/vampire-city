@@ -89,6 +89,15 @@ def split_sheet(im, min_area_ratio=0.15):
     return out
 
 
+def make_icons(im):
+    """Home-screen icons and favicon from the app logo."""
+    icons = os.path.join(ROOT, "public", "icons")
+    os.makedirs(icons, exist_ok=True)
+    rgb = im.convert("RGB")
+    for size, name in [(512, "icon-512.png"), (192, "icon-192.png"), (180, "apple-touch-icon.png"), (32, "favicon-32.png")]:
+        rgb.resize((size, size), Image.LANCZOS).save(os.path.join(icons, name), optimize=True)
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     manifest = {"files": [], "villagers": 0, "icons": 0}
@@ -97,6 +106,10 @@ def main():
             continue
         name = fname[:-4]
         im = Image.open(os.path.join(SRC, fname))
+        if name == "vc_app_logo":
+            make_icons(im)
+            print("ok", name)
+            continue
         if name.startswith("vc_map_"):
             out = fit(im.convert("RGB"), 540)
             save(out, name)
