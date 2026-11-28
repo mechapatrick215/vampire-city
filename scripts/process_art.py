@@ -99,6 +99,45 @@ def split_sheet(im, min_area_ratio=0.15):
     return out
 
 
+def split_row(im, expected=4):
+    """Cut a one-row sheet of figures, even where neighbours touch (a shield, a robe hem).
+
+    Figures that stand apart are found as separate shapes. If there are fewer than `expected`,
+    some are touching, so the row is cut at the emptiest columns between them instead.
+    """
+    cut = remove_background(im, keep_ratio=0)
+    alpha = np.asarray(cut)[:, :, 3] > 0
+    labels, n = ndimage.label(ndimage.binary_dilation(alpha, iterations=2))
+    sizes = ndimage.sum(alpha, labels, range(1, n + 1)) if n else []
+    big = [i + 1 for i, sz in enumerate(sizes) if sz >= max(sizes) * 0.15]
+    if len(big) >= expected:
+        boxes = sorted((ndimage.find_objects((labels == i).astype(int))[0] for i in big), key=lambda b: b[1].start)
+        return [crop_to_content(cut.crop((b[1].start, b[0].start, b[1].stop, b[0].stop)), pad=2) for b in boxes]
+    cols = ndimage.uniform_filter1d(alpha.sum(axis=0).astype(float), 9)
+    xs = np.nonzero(cols > 0)[0]
+    left, right = xs[0], xs[-1]
+    step = (right - left) / expected
+    cuts = [left]
+    for k in range(1, expected):
+        lo, hi = int(left + step * (k - 0.4)), int(left + step * (k + 0.4))
+        cuts.append(lo + int(np.argmin(cols[lo:hi])))
+    cuts.append(right + 1)
+    out = []
+    for a, b in zip(cuts, cuts[1:]):
+        piece = cut.crop((a, 0, b, im.height))
+        # drop slivers of the neighbouring figures that crossed the cut
+        pa = np.asarray(piece)[:, :, 3] > 0
+        lab, m = ndimage.label(pa)
+        if m > 1:
+            sz = ndimage.sum(pa, lab, range(1, m + 1))
+            keep = np.isin(lab, [i + 1 for i, v in enumerate(sz) if v >= sz.max() * 0.15])
+            arr = np.asarray(piece).copy()
+            arr[:, :, 3] = np.where(keep, arr[:, :, 3], 0)
+            piece = Image.fromarray(arr, "RGBA")
+        out.append(crop_to_content(piece, pad=2))
+    return out
+
+
 def make_icons(im):
     """Home-screen icons and favicon from the app logo."""
     icons = os.path.join(ROOT, "public", "icons")
@@ -132,7 +171,7 @@ def main():
             manifest["villagers"] = len(figs)
         elif name in ROLE_SHEETS:
             kind, prefix = ROLE_SHEETS[name]
-            figs = split_sheet(im)
+            figs = split_row(im)
             for i, f in enumerate(figs):
                 save(fit(f, 96), f"{prefix}_{i}")
             manifest["roles"][kind] = len(figs)

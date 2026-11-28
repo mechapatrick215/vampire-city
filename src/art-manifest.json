@@ -33,9 +33,20 @@
     "vc_ruin_temple_base",
     "vc_ruin_trainingyard_base",
     "vc_ruin_watchtower_base",
-    "vc_sprite_villagers_sheet"
+    "vc_sprite_fighters_sheet",
+    "vc_sprite_herbalists_sheet",
+    "vc_sprite_priests_sheet",
+    "vc_sprite_scholars_sheet",
+    "vc_sprite_villagers_sheet",
+    "vc_sprite_watchmen_sheet"
   ],
   "villagers": 9,
   "icons": 8,
-  "roles": {}
+  "roles": {
+    "trainingyard": 4,
+    "apothecary": 4,
+    "temple": 4,
+    "library": 4,
+    "watchtower": 4
+  }
 }
