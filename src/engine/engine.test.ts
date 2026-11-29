@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { resolveNight } from './night';
 import { colorFor, questReward } from './rules';
-import { build, fallTown, newTown, populationCap, restore } from './town';
+import { build, canBuild, fallTown, newTown, populationCap, restore } from './town';
 import { applySync, doPickQuest, newGame, replayNight, simulateNight, tick } from './game';
 import { easierOffer, newBoard, payout, questProgress, refreshBoard, canChoose } from './quests';
 import { mondayOf, questWeekFor, localDate } from './time';
@@ -115,7 +115,7 @@ describe('vampires', () => {
 
 describe('the fall', () => {
   it('restarts from the starting state and leaves ruins behind', () => {
-    let t: Town = { ...newTown(), gold: 500 };
+    let t: Town = { ...newTown(), gold: 500, population: 120 };
     t = build(t, 'watchtower', 'w1');
     t = build(t, 'dwelling', 'd4');
     t = { ...t, population: 2, vampires: 5, vampiresRevealed: true, redWarnings: 3 };
@@ -132,7 +132,7 @@ describe('the fall', () => {
   });
 
   it('ruins restore for 40 gold', () => {
-    let t = fallTown(build({ ...newTown(), gold: 75 }, 'temple', 'tp'));
+    let t = fallTown(build({ ...newTown(), gold: 150 }, 'temple', 'tp'));
     t = { ...t, gold: 40 };
     t = restore(t, 'tp');
     expect(t.gold).toBe(0);
@@ -168,23 +168,42 @@ describe('disuse', () => {
 });
 
 describe('building', () => {
-  it('costs 75 gold, one of each special, dwellings add 50 cap', () => {
-    let t: Town = { ...newTown(), gold: 300 };
+  it('prices each building, one of each special, dwellings add 50 cap', () => {
+    let t: Town = { ...newTown(), gold: 1000, population: 120 };
     t = build(t, 'dwelling', 'd4');
     expect(populationCap(t)).toBe(200);
+    expect(t.gold).toBe(900);
     t = build(t, 'library', 'l');
-    expect(t.gold).toBe(150);
+    expect(t.gold).toBe(850);
     expect(() => build(t, 'library', 'l2')).toThrow();
+    for (const [k, cost] of [['watchtower', 75], ['trainingyard', 125], ['apothecary', 125], ['temple', 150]] as const) {
+      const before = t.gold;
+      t = build(t, k, k);
+      expect(before - t.gold).toBe(cost);
+    }
+  });
+
+  it('allows one dwelling more than the population needs', () => {
+    // 100 villagers need 2 dwellings: the starting 3 already include the spare.
+    expect(canBuild({ ...newTown(), gold: 500 }, 'dwelling').ok).toBe(false);
+    // 120 need 3, so a 4th is allowed but not a 5th.
+    let t: Town = { ...newTown(), gold: 500, population: 120 };
+    expect(canBuild(t, 'dwelling').ok).toBe(true);
+    t = build(t, 'dwelling', 'd4');
+    expect(canBuild(t, 'dwelling').ok).toBe(false);
+    // Ruins don't count against the limit.
+    t = { ...t, buildings: t.buildings.map((b) => (b.id === 'd4' ? { ...b, status: 'ruin' as const } : b)) };
+    expect(canBuild(t, 'dwelling').ok).toBe(true);
+    expect(canBuild({ ...newTown(), gold: 99, population: 120 }, 'dwelling').noGold).toBe(true);
   });
 });
 
 describe('quests', () => {
-  it('scale rewards with the target', () => {
-    expect(questReward('minutes', 0)).toBe(60);
-    expect(questReward('minutes', 1)).toBe(72);
-    expect(questReward('minutes', 3)).toBe(96);
-    expect(questReward('long', 1)).toBe(53);
-    expect(questReward('days', 1)).toBe(63);
+  it('pay 20/30/40 for default quests and 25/40/55 for building quests', () => {
+    expect([0, 1, 2].map((l) => questReward('minutes', l))).toEqual([20, 30, 40]);
+    expect([0, 1, 2].map((l) => questReward('days', l))).toEqual([20, 30, 40]);
+    expect(questReward('long', 3)).toBe(50);
+    for (const t of ['weight', 'reading', 'clean', 'scripture', 'strain'] as const) expect([0, 1, 2].map((l) => questReward(t, l))).toEqual([25, 40, 55]);
   });
 
   it('pay a third at 50% and in full at 100%, +20% with a Training Yard', () => {
@@ -260,7 +279,7 @@ describe('sync', () => {
       workouts: [workout('w1', '2026-11-23T17:00:00Z', 30), workout('sun', '2026-11-22T17:00:00Z', 45)],
     };
     const a = applySync(g, input, now, '2026-11-25');
-    expect(a.town.gold).toBe(30);
+    expect(a.town.gold).toBe(15); // 30 minutes = 15 gold; Sunday earns none
     expect(a.nights.length).toBe(1);
     expect(a.town.population).toBe(102);
     const b = applySync(a, input, now, '2026-11-25');

@@ -7,7 +7,10 @@ export const RULE_TEXT: Record<RuleKey, { title: string; body: string }> = {
     body: 'Each night is coloured by your WHOOP sleep performance: green at 85% and up, amber from 70% to under 85%, red under 70%. Naps are ignored.',
   },
   growth: { title: 'Growth', body: 'Every green night brings 2 new villagers, up to the population cap.' },
-  cap: { title: 'Population cap', body: 'Each active dwelling houses 50 villagers. Build dwellings (75 gold) to grow past the cap.' },
+  cap: {
+    title: 'Population cap',
+    body: 'Each active dwelling houses 50 villagers. Build dwellings (100 gold) to grow past the cap. You can own one dwelling more than your villagers need: 120 villagers need 3, so you can have 4.',
+  },
   warnings: {
     title: 'Warnings',
     body: 'Vampires start hidden. The first two red nights bring ominous warnings. The third red night makes them appear.',
@@ -21,7 +24,10 @@ export const RULE_TEXT: Record<RuleKey, { title: string; body: string }> = {
     title: 'Driving vampires out',
     body: 'Green nights in a row push vampires out. 1st green: 50% chance to remove 1. 2nd: remove 1. 3rd and beyond: remove 1, plus a 50% chance of a second. The Apothecary adds 25 points to each chance.',
   },
-  gold: { title: 'Gold', body: 'Every minute of a WHOOP workout from Monday to Saturday earns 1 gold, credited when the workout syncs.' },
+  gold: {
+    title: 'Gold',
+    body: 'Every 2 minutes of a WHOOP workout from Monday to Saturday earn 1 gold (rounded down for each workout), credited when the workout syncs.',
+  },
   sunday: { title: 'Sunday rest', body: 'Sunday workouts earn no gold and count toward no quest. Rest is part of the game.' },
   disuse: {
     title: 'Disuse (15:1 rule)',
@@ -38,10 +44,10 @@ export const RULE_TEXT: Record<RuleKey, { title: string; body: string }> = {
   watchtower: { title: 'Watchtower', body: '25% chance to halve vampire losses on an amber or red night.' },
   temple: { title: 'Temple', body: '50% chance a red night counts as amber for vampire effects (no warning, no new vampire). Villagers can still be lost.' },
   apothecary: { title: 'Apothecary', body: '+25 percentage points to each green-night removal chance (50% becomes 75%).' },
-  trainingyard: { title: 'Training Yard', body: '+20% gold on weekly quest rewards.' },
+  trainingyard: { title: 'Barracks', body: '+20% gold on weekly quest rewards. The Captain of the Guard offers hard-training quests.' },
   quests: {
     title: 'Weekly quests',
-    body: 'One quest runs Monday to Saturday. Reach 50% for a third of the reward, 100% for all of it. Paid out on Sunday. Swap freely until Wednesday.',
+    body: 'One quest runs each week, paid out on Sunday. Reach 50% for a third of the reward, 100% for all of it. Swap freely until Wednesday. Captain Hargrave posts the default quests (workout minutes, long sessions, workout days: 20, 30, 40 gold and up). Each special building in use adds its own quests (25, 40, 55 gold): weight loss from the Watchtower while your BMI is 25 or more, reading from the Library, clean eating from the Apothecary, the holy books from the Temple, and hard training from the Barracks. With two or more, you get three offers. For reading, eating and holy-book quests the app asks each morning whether you did it the day before; a day you don\'t answer counts as no.',
   },
   'no-record': { title: 'No sleep record', body: 'A night WHOOP did not record is a non-event. Nothing happens, and streaks are neither broken nor extended.' },
 };
@@ -83,7 +89,7 @@ export const CODEX: CodexPage[] = [
     kind: 'mechanics',
     hint: 'Build the Library.',
     body: [
-      'New buildings and dwellings cost 75 gold. Restoring a disused building or a ruin costs 40.',
+      'The Library costs 50 gold, the Watchtower 75, each dwelling 100, the Barracks and the Apothecary 125 each, and the Temple 150. Restoring a disused building or a ruin costs 40.',
       'Each kind of special building can only stand once. A town of fewer than 15 villagers per special building cannot keep them all running.',
       'Disused buildings keep their place but lose their effect. Ruins survive a fall.',
     ],
@@ -94,8 +100,8 @@ export const CODEX: CodexPage[] = [
     kind: 'mechanics',
     hint: 'Build the Library.',
     body: [
-      'Finishing a quest unlocks a harder version, which pays in proportion: 180 minutes pays 1.2 times what 150 minutes does.',
-      'If you have not picked by Monday, the easier of the two offers starts on its own. Rerolling the offers costs 10 gold, once a week.',
+      'Finishing a quest unlocks a harder version that pays more: default quests pay 20, 30, 40 gold and up, building quests 25, 40 and 55.',
+      'If you have not picked by Monday, the cheapest offer starts on its own. Rerolling the offers costs 10 gold, once a week.',
       'Abandoning is allowed, but you must wait until the next day to pick again.',
     ],
   },

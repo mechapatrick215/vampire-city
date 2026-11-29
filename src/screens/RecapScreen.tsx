@@ -74,9 +74,9 @@ function RecapCard({ recap, ctx, hero }: { recap: Recap; ctx: Ctx; hero?: boolea
       </ul>
 
       <div className="captain">
-        <img src={art('vc_npc_captain_portrait')} alt="The ship captain" />
+        <img src={art('vc_npc_captain_portrait')} alt="Captain Hargrave" />
         <p>
-          <b>Captain</b>
+          <b>Captain Hargrave</b>
           {recap.dialogue}
         </p>
       </div>

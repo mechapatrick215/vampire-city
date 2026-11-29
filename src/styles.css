@@ -1,3 +1,13 @@
+/* Pixelify Sans draws 2 and 5 so they look like Z and S. Its digits are swapped for Silkscreen's,
+   which are just as pixelated but easier to read. Only the digits 0-9 are in this file (see public/fonts/). */
+@font-face {
+  font-family: 'VC Digits';
+  src: url('/fonts/silkscreen-digits.woff2') format('woff2');
+  unicode-range: U+30-39;
+  size-adjust: 85%;
+  font-display: swap;
+}
+
 :root {
   --bg: #0e1116;
   --panel: #171c24;
@@ -12,7 +22,7 @@
   --blue: #3c4f9a;
   --radius: 10px;
   --tabbar: 64px;
-  --pixel: 'Pixelify Sans', ui-monospace, 'Courier New', monospace;
+  --pixel: 'VC Digits', 'Pixelify Sans', ui-monospace, 'Courier New', monospace;
   color-scheme: dark;
 }
 
@@ -1235,4 +1245,86 @@ textarea {
   from {
     opacity: 0;
   }
+}
+
+/* Questgivers: portraits on quest offers, the active quest and the morning check-in. */
+.portrait {
+  width: 56px;
+  height: 56px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  object-fit: cover;
+  background: #13261f;
+  flex-shrink: 0;
+}
+.portrait.stand-in {
+  object-fit: contain;
+  padding: 4px;
+  image-rendering: pixelated;
+}
+.giver {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 64px;
+  flex-shrink: 0;
+  text-align: center;
+}
+.giver small {
+  font-size: 10.5px;
+  line-height: 1.2;
+  color: var(--muted);
+}
+.offer.closed {
+  opacity: 0.6;
+}
+.captain .portrait,
+.active-quest .aq-head .portrait {
+  width: 64px;
+  height: 64px;
+}
+.colfill.hit {
+  background: var(--green);
+}
+.week.habit .tick {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  display: grid;
+  place-items: center;
+  font-weight: 700;
+  margin: 0 auto 4px;
+  color: var(--muted);
+}
+.week.habit .tick.yes {
+  background: var(--green);
+  border-color: var(--green);
+  color: #0e1116;
+}
+.week.habit .tick.no {
+  color: var(--red);
+}
+.checkin-head {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.checkin-head b {
+  display: block;
+  font-family: var(--pixel);
+  color: var(--gold);
+}
+.checkin-actions {
+  display: flex;
+  gap: 10px;
+}
+.checkin-actions .btn {
+  flex: 1;
+}
+.week.habit {
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
 }

@@ -1,4 +1,4 @@
-import { RULES, SPECIALS } from './rules';
+import { buildCost, RULES, SPECIALS } from './rules';
 import type { Building, BuildingKind, SpecialKind, Town } from './types';
 
 const START_KINDS: { kind: BuildingKind; variant?: 'a' | 'b' | 'c' }[] = [
@@ -55,13 +55,31 @@ export function nextSlot(t: Town): number {
   return s;
 }
 
+/** Dwellings the current population needs (50 villagers each). */
+export function dwellingsNeeded(t: Town): number {
+  return Math.ceil(t.population / RULES.perDwellingCap);
+}
+
+/** Most dwellings you may own right now: what the population needs, plus one spare. Ruins don't count. */
+export function maxDwellings(t: Town): number {
+  return dwellingsNeeded(t) + RULES.spareDwellings;
+}
+
+export function standingDwellings(t: Town): number {
+  return t.buildings.filter((b) => b.kind === 'dwelling' && b.status !== 'ruin').length;
+}
+
 /** Can a new building of this kind be raised? Specials are one of each (restore the old one instead). */
-export function canBuild(t: Town, kind: SpecialKind | 'dwelling'): { ok: boolean; reason?: string } {
-  if (t.gold < RULES.buildCost) return { ok: false, reason: `Needs ${RULES.buildCost} gold` };
+export function canBuild(t: Town, kind: SpecialKind | 'dwelling'): { ok: boolean; reason?: string; noGold?: boolean } {
+  if (kind === 'dwelling' && standingDwellings(t) >= maxDwellings(t)) {
+    return { ok: false, reason: `${t.population} villagers need ${dwellingsNeeded(t)} dwellings. You can have one spare, so no more for now.` };
+  }
   if (kind !== 'dwelling') {
     const existing = t.buildings.find((b) => b.kind === kind);
     if (existing) return { ok: false, reason: existing.status === 'active' ? 'Already built' : 'Restore it instead' };
   }
+  const cost = buildCost(kind);
+  if (t.gold < cost) return { ok: false, reason: `Needs ${cost} gold`, noGold: true };
   return { ok: true };
 }
 
@@ -69,7 +87,7 @@ export function build(t: Town, kind: SpecialKind | 'dwelling', id: string): Town
   const check = canBuild(t, kind);
   if (!check.ok) throw new Error(check.reason);
   const next = cloneTown(t);
-  next.gold -= RULES.buildCost;
+  next.gold -= buildCost(kind);
   const variants = ['a', 'b', 'c'] as const;
   const dwellCount = t.buildings.filter((b) => b.kind === 'dwelling').length;
   next.buildings.push({

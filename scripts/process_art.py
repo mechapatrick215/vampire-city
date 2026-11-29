@@ -3,7 +3,7 @@
 Reads art/source/*.png and writes public/art/*.webp:
   - buildings, ruins, the vampire: plain background removed, cropped, max 320px
   - map backgrounds: resized to 540px wide
-  - captain portrait: resized to 256px, background kept
+  - questgiver portraits (vc_npc_<who>_portrait.png): resized to 256px, background kept
   - sprite and icon sheets: cut into one file per figure (man_0.webp, woman_0.webp, icon_0.webp ...)
   - building villager sheets: vc_sprite_priests_sheet.png -> priest_0.webp, priest_1.webp ...
 
@@ -184,7 +184,8 @@ def main():
         if name.startswith("vc_map_"):
             out = fit(im.convert("RGB"), 540)
             save(out, name)
-        elif name == "vc_npc_captain_portrait":
+        elif name.startswith("vc_npc_") and name.endswith("_portrait"):
+            # questgiver portraits (captain, mayor, priest ...): resized, background kept
             save(fit(im.convert("RGB"), 256), name)
         elif name in VILLAGER_SHEETS:
             # Ordinary villagers: one sheet of men, one of women. Figures stand close, so join less.

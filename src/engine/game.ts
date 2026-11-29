@@ -1,11 +1,24 @@
 import { addNews, nextDay } from './chatter';
 import { DIALOGUE, pickLine, type DialogueTopic } from './dialogue';
 import { resolveNight } from './night';
-import { abandon, canChoose, questProgress, refreshBoard, rerollOffers, review, startQuest, newBoard } from './quests';
-import { QUEST_LADDERS, RULES, BUILDING_INFO } from './rules';
-import { dayOfWeek, isEarningDay, localDate } from './time';
+import { GIVERS, giverOf } from './givers';
+import {
+  abandon,
+  canChoose,
+  pendingCheckin,
+  questProgress,
+  refreshBoard,
+  rerollOffers,
+  review,
+  startQuest,
+  newBoard,
+  type OfferContext,
+  type QuestData,
+} from './quests';
+import { BUILDING_INFO, BUILDING_QUEST, bmi, goldFor, isHabit, QUESTS, RULES, SPECIALS } from './rules';
+import { addDays, dayOfWeek, isEarningDay, localDate, questWeekFor } from './time';
 import { build, hasActive, newTown, restore } from './town';
-import type { GameState, NightLog, QuestOffer, Recap, RecapEvent, SleepRecord, SpecialKind, WorkoutRecord } from './types';
+import type { BodyRecord, GameState, NightLog, QuestOffer, QuestType, Recap, RecapEvent, SleepRecord, SpecialKind, WorkoutRecord } from './types';
 
 const KEEP_SNAPSHOTS = 10;
 const KEEP_RECAPS = 120;
@@ -79,11 +92,18 @@ function say(state: GameState, topic: DialogueTopic, seed: string): string {
 }
 
 function creditWorkout(state: GameState, w: WorkoutRecord): void {
-  if (state.workouts.some((x) => x.id === w.id)) return;
+  const seen = state.workouts.find((x) => x.id === w.id);
+  if (seen) {
+    // WHOOP scores strain a little after the workout ends; pick it up on a later sync.
+    if (seen.strain == null && w.strain != null) seen.strain = w.strain;
+    return;
+  }
   const minutes = Math.max(0, Math.round((Date.parse(w.end) - Date.parse(w.start)) / 60_000));
   const date = localDate(w.start, w.tzOffset);
-  const gold = isEarningDay(date) ? minutes * RULES.goldPerMinute : 0;
-  state.workouts.push({ id: w.id, date, minutes, gold, sport: w.sport, debug: w.debug });
+  const gold = isEarningDay(date) ? goldFor(minutes) : 0;
+  const log: GameState['workouts'][number] = { id: w.id, date, minutes, gold, sport: w.sport, debug: w.debug };
+  if (w.strain != null) log.strain = w.strain;
+  state.workouts.push(log);
   state.town.gold += gold;
   state.pending.minutes += minutes;
   state.pending.gold += gold;
@@ -92,15 +112,40 @@ function creditWorkout(state: GameState, w: WorkoutRecord): void {
   }
 }
 
+export function questData(state: GameState): QuestData {
+  return { workouts: state.workouts, body: state.body };
+}
+
+/** Is the player's BMI in the overweight range, by WHOOP's height and weight? */
+export function isOverweight(body: BodyRecord | null | undefined): boolean {
+  return Boolean(body && body.heightM > 0 && bmi(body.heightM, body.weightKg) >= RULES.overweightBmi);
+}
+
+/** Can this building's quest be offered or picked right now? */
+export function specialQuestOpen(state: GameState, type: QuestType): { ok: boolean; reason?: string } {
+  const kind = (Object.keys(BUILDING_QUEST) as SpecialKind[]).find((k) => BUILDING_QUEST[k] === type);
+  if (!kind) return { ok: true };
+  if (!hasActive(state.town, kind)) return { ok: false, reason: `The ${BUILDING_INFO[kind].name} is not in use.` };
+  if (type === 'weight' && !isOverweight(state.body)) {
+    return { ok: false, reason: state.body ? 'Weight quests are only offered while your BMI is 25 or more.' : 'Needs your weight from WHOOP.' };
+  }
+  return { ok: true };
+}
+
+export function offerContext(state: GameState, today: string): OfferContext {
+  const specials = SPECIALS.map((k) => BUILDING_QUEST[k]).filter((t) => specialQuestOpen(state, t).ok);
+  return { specials, mayor: Boolean(state.board.mayorFrom && today >= state.board.mayorFrom) };
+}
+
 function questLine(state: GameState, today: string): RecapEvent | null {
   const q = state.board.active;
   if (!q || today < q.weekStart) return null;
   if (dayOfWeek(today) === 3) {
-    const r = review(q, state.workouts, today);
+    const r = review(q, questData(state), today);
     return { text: `Midweek review: ${r.progress.label}. ${r.pace}`, rule: 'quests', tone: 'info' };
   }
-  const p = questProgress(q, state.workouts);
-  return { text: `Quest: ${QUEST_LADDERS[q.type].name}, ${p.label}.`, rule: 'quests', tone: 'info' };
+  const p = questProgress(q, questData(state));
+  return { text: `Quest: ${QUESTS[q.type].name}, ${p.label}.`, rule: 'quests', tone: 'info' };
 }
 
 function nightToRecap(state: GameState, sleep: SleepRecord, today: string, seedKey: string): Recap {
@@ -130,7 +175,7 @@ function nightToRecap(state: GameState, sleep: SleepRecord, today: string, seedK
   if (ql) events.push(ql);
 
   let topic: DialogueTopic = result.topic;
-  if (topic === 'green' && state.town.gold >= RULES.buildCost && state.nights.length % 3 === 0) topic = 'build';
+  if (topic === 'green' && state.town.gold >= Math.min(...Object.values(RULES.buildCosts)) && state.nights.length % 3 === 0) topic = 'build';
   if (topic === 'green' && state.nights.length % 5 === 0) topic = 'lore';
 
   const recap: Recap = {
@@ -155,12 +200,23 @@ function nightToRecap(state: GameState, sleep: SleepRecord, today: string, seedK
   return recap;
 }
 
+/**
+ * On Sunday a habit quest waits for the answer about Saturday before it is paid out.
+ * If the player doesn't open the app on Sunday, Monday settles it and Saturday counts as "no".
+ */
+function waitingForSaturday(state: GameState, today: string): boolean {
+  const q = state.board.active;
+  return Boolean(q && dayOfWeek(today) === 0 && q.weekStart !== questWeekFor(today) && isHabit(q.type) && pendingCheckin(q, today));
+}
+
 function rollWeek(state: GameState, today: string): void {
-  const r = refreshBoard(state.board, today, state.workouts, hasActive(state.town, 'trainingyard'));
+  if (!state.board.unlocked) state.board.unlocked = {};
+  if (waitingForSaturday(state, today)) return;
+  const r = refreshBoard(state.board, today, questData(state), hasActive(state.town, 'trainingyard'), offerContext(state, today));
   state.board = r.board;
   if (r.result) {
     state.town.gold += r.gold;
-    const name = QUEST_LADDERS[r.result.type].name;
+    const name = QUESTS[r.result.type].name;
     const text =
       r.result.outcome === 'complete'
         ? `Quest complete (${name}): +${r.gold} gold.`
@@ -171,6 +227,15 @@ function rollWeek(state: GameState, today: string): void {
     if (r.result.outcome === 'complete') {
       const pages = unlock(state, 'quest-complete');
       if (pages.length) state.pending.events.push({ text: 'New codex page unlocked.', tone: 'info' });
+      const done = state.board.history.filter((h) => h.outcome === 'complete').length;
+      if (!state.board.mayorFrom && done >= RULES.mayorAfterQuests) {
+        state.board.mayorFrom = addDays(today, 1);
+        state.pending.events.push({
+          text: `${GIVERS.mayor.name} has taken office. From now on she and ${GIVERS.captain.name} take turns posting the town's quests.`,
+          rule: 'quests',
+          tone: 'good',
+        });
+      }
     }
   }
 }
@@ -178,11 +243,17 @@ function rollWeek(state: GameState, today: string): void {
 export interface SyncInput {
   sleeps: SleepRecord[];
   workouts: WorkoutRecord[];
+  /** Latest WHOOP height and weight; null when WHOOP would not share it. Left out: unchanged. */
+  body?: BodyRecord | null;
 }
 
 /** Apply new WHOOP records. Safe to call with overlapping data: anything already counted is skipped. */
 export function applySync(prev: GameState, input: SyncInput, now: Date, today: string): GameState {
   const state = clone(prev);
+  if (input.body !== undefined) {
+    state.bodyUnavailable = input.body === null;
+    if (input.body) state.body = input.body;
+  }
   const startMs = Date.parse(state.startedAt);
   const workouts = [...input.workouts]
     .filter((w) => Date.parse(w.end) >= startMs)
@@ -232,19 +303,40 @@ export function doRestore(prev: GameState, buildingId: string, today?: string): 
 export function doPickQuest(prev: GameState, offer: QuestOffer, today: string): GameState {
   const check = canChoose(prev.board, today);
   if (!check.ok) throw new Error(check.reason);
+  const open = specialQuestOpen(prev, offer.type);
+  if (!open.ok) throw new Error(open.reason);
   const state = clone(prev);
-  state.board.active = startQuest(state.board, offer, today);
+  state.board.active = startQuest(state.board, offer, today, false, state.body);
   return state;
 }
 
-export function doReroll(prev: GameState): GameState {
+export function doReroll(prev: GameState, today: string): GameState {
   if (prev.board.rerolled) throw new Error('Already rerolled this week.');
   if (prev.town.gold < RULES.rerollCost) throw new Error(`Needs ${RULES.rerollCost} gold.`);
   const state = clone(prev);
   state.town.gold -= RULES.rerollCost;
-  state.board = rerollOffers(state.board);
+  state.board = rerollOffers(state.board, offerContext(state, today));
   return state;
 }
+
+/** The yes/no question for today's habit check-in, if one is waiting. */
+export function checkinDue(state: GameState, today: string): { date: string; type: QuestType } | null {
+  const q = state.board.active;
+  const date = pendingCheckin(q, today);
+  return q && date ? { date, type: q.type } : null;
+}
+
+/** Record the answer to the morning question. On Sunday this also settles the week. */
+export function doCheckin(prev: GameState, date: string, yes: boolean, today: string): GameState {
+  const state = clone(prev);
+  const q = state.board.active;
+  if (!q || !isHabit(q.type)) return prev;
+  q.checkins = { ...(q.checkins || {}), [date]: yes };
+  rollWeek(state, today);
+  return state;
+}
+
+export { giverOf };
 
 export function doAbandon(prev: GameState, today: string): GameState {
   const state = clone(prev);
@@ -278,7 +370,15 @@ export function simulateNight(prev: GameState, performance: number, now: Date, t
   return state;
 }
 
-export function simulateWorkout(prev: GameState, minutes: number, now: Date): GameState {
+/** Test tool: pretend WHOOP reported this height and weight. */
+export function simulateBody(prev: GameState, body: BodyRecord): GameState {
+  const state = clone(prev);
+  state.body = body;
+  state.bodyUnavailable = false;
+  return state;
+}
+
+export function simulateWorkout(prev: GameState, minutes: number, now: Date, strain?: number): GameState {
   const state = clone(prev);
   const n = state.nextId++;
   creditWorkout(state, {
@@ -287,6 +387,7 @@ export function simulateWorkout(prev: GameState, minutes: number, now: Date): Ga
     end: now.toISOString(),
     tzOffset: tzOffsetOf(now),
     sport: 'test workout',
+    strain,
     debug: true,
   });
   return state;
