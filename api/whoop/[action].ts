@@ -4,7 +4,7 @@
  * Routes (one Vercel function handles all of them):
  *   GET  /api/whoop/login     -> sends you to WHOOP to approve access
  *   GET  /api/whoop/callback  -> WHOOP sends you back here (also /callback, for localhost)
- *   GET  /api/whoop/data      -> sleeps and workouts since ?start=ISO-date
+ *   GET  /api/whoop/data      -> sleeps and workouts since ?start=ISO-date, plus height and weight
  *   GET  /api/whoop/status    -> is the app connected?
  *   POST /api/whoop/logout    -> forget the connection
  *
@@ -24,7 +24,7 @@ const WHOOP_TOKEN = 'https://api.prod.whoop.com/oauth/oauth2/token';
 const WHOOP_API = 'https://api.prod.whoop.com/developer';
 // Must be scopes ticked on the WHOOP developer app, or WHOOP answers "invalid_scope".
 // "offline" is not a checkbox there; it asks for a refresh token so you stay signed in.
-const SCOPES = 'offline read:sleep read:workout';
+const SCOPES = 'offline read:sleep read:workout read:body_measurement';
 const COOKIE = 'vc_session';
 const MAX_PAGES = 12;
 
@@ -209,7 +209,22 @@ function normalizeWorkout(r: any) {
     end: r.end,
     tzOffset: r.timezone_offset || '+00:00',
     sport: r.sport_name || 'workout',
+    strain: typeof r.score?.strain === 'number' ? r.score.strain : null,
   };
+}
+
+/**
+ * Height and weight as last entered in the WHOOP app. Null if WHOOP won't share them,
+ * for example when the sign-in was made before the app asked for read:body_measurement.
+ */
+async function body(session: Session) {
+  try {
+    const j: any = await whoopGet(session, '/v2/user/measurement/body', {});
+    if (typeof j?.height_meter !== 'number' || typeof j?.weight_kilogram !== 'number') return null;
+    return { heightM: j.height_meter, weightKg: j.weight_kilogram };
+  } catch {
+    return null;
+  }
 }
 
 // ---------- route handler ----------
@@ -259,21 +274,23 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       const start = startParam && !Number.isNaN(Date.parse(startParam))
         ? new Date(startParam).toISOString()
         : new Date(Date.now() - 7 * 86400_000).toISOString();
-      const [sleeps, workouts] = await Promise.all([
+      const [sleeps, workouts, measurement] = await Promise.all([
         collect(session, '/v2/activity/sleep', start),
         collect(session, '/v2/activity/workout', start),
+        body(session),
       ]);
-      const body: Record<string, unknown> = {
+      const out: Record<string, unknown> = {
         sleeps: sleeps.map(normalizeSleep),
         workouts: workouts.map(normalizeWorkout),
+        body: measurement,
       };
       const headers: Record<string, string> = {};
       if (refreshed) {
         const nextBlob = seal(session);
-        body.session = nextBlob;
+        out.session = nextBlob;
         headers['Set-Cookie'] = sessionCookie(req, nextBlob, 60 * 60 * 24 * 365);
       }
-      return send(res, 200, body, headers);
+      return send(res, 200, out, headers);
     }
 
     return send(res, 404, { error: 'Unknown action' });

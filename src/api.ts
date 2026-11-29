@@ -1,4 +1,4 @@
-import type { SleepRecord, WorkoutRecord } from './engine/types';
+import type { BodyRecord, SleepRecord, WorkoutRecord } from './engine/types';
 import { getSessionKey, setSessionKey } from './storage';
 
 export class NotConnected extends Error {}
@@ -18,13 +18,14 @@ export async function whoopStatus(): Promise<boolean> {
   }
 }
 
-export async function fetchWhoop(start: string): Promise<{ sleeps: SleepRecord[]; workouts: WorkoutRecord[] }> {
+export async function fetchWhoop(start: string): Promise<{ sleeps: SleepRecord[]; workouts: WorkoutRecord[]; body?: BodyRecord | null }> {
   const r = await fetch(`/api/whoop/data?start=${encodeURIComponent(start)}`, { headers: headers(), credentials: 'same-origin' });
   const body = await r.json().catch(() => ({}));
   if (r.status === 401) throw new NotConnected(body.error || 'Not connected to WHOOP.');
   if (!r.ok) throw new Error(body.error || `Sync failed (${r.status})`);
   if (body.session) setSessionKey(body.session);
-  return { sleeps: body.sleeps || [], workouts: body.workouts || [] };
+  // An older backend sends no body field at all: leave the saved height and weight alone.
+  return { sleeps: body.sleeps || [], workouts: body.workouts || [], body: 'body' in body ? body.body : undefined };
 }
 
 export async function whoopLogout(): Promise<void> {

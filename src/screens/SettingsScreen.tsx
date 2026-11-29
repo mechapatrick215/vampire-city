@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import type { Ctx } from '../App';
 import { whoopLogout } from '../api';
-import { replayNight, simulateNight, simulateWorkout } from '../engine/game';
-import { colorFor } from '../engine/rules';
+import { replayNight, simulateBody, simulateNight, simulateWorkout } from '../engine/game';
+import { bmi, colorFor, KG_TO_LB } from '../engine/rules';
 import { prettyDate } from '../engine/time';
 import type { GameState } from '../engine/types';
 import { getSessionKey, setSessionKey } from '../storage';
@@ -10,6 +10,8 @@ import { getSessionKey, setSessionKey } from '../storage';
 export default function SettingsScreen({ ctx }: { ctx: Ctx }) {
   const [perf, setPerf] = useState(90);
   const [minutes, setMinutes] = useState(30);
+  const [strain, setStrain] = useState(10);
+  const [pounds, setPounds] = useState(200);
   const [pasted, setPasted] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
   const [replay, setReplay] = useState<string | null>(null);
@@ -92,6 +94,18 @@ export default function SettingsScreen({ ctx }: { ctx: Ctx }) {
             </details>
           </>
         )}
+        {g.body && (
+          <p className="muted small">
+            WHOOP height and weight: {(g.body.heightM * 100).toFixed(0)} cm, {(g.body.weightKg * KG_TO_LB).toFixed(1)} lb (BMI{' '}
+            {bmi(g.body.heightM, g.body.weightKg).toFixed(1)}). Weight quests use the weight you enter in the WHOOP app.
+          </p>
+        )}
+        {ctx.connected && g.bodyUnavailable && (
+          <p className="small">
+            WHOOP isn't sharing your height and weight yet, which the Watchtower's weight quests need. Tap Disconnect, then Connect WHOOP again
+            and allow body measurements.
+          </p>
+        )}
         {ctx.syncError && <p className="error small">{ctx.syncError}</p>}
         {getSessionKey() && ctx.connected && (
           <details className="small-details">
@@ -139,8 +153,31 @@ export default function SettingsScreen({ ctx }: { ctx: Ctx }) {
           </span>
           <input type="range" min={5} max={120} step={5} value={minutes} onChange={(e) => setMinutes(Number(e.target.value))} />
         </label>
-        <button className="btn ghost" onClick={() => ctx.update((s) => simulateWorkout(s, minutes, new Date())) && ctx.toast(`Added a ${minutes}-minute test workout.`)}>
+        <label className="field">
+          <span>
+            Workout strain: <b>{strain.toFixed(1)}</b>
+          </span>
+          <input type="range" min={4} max={18} step={0.5} value={strain} onChange={(e) => setStrain(Number(e.target.value))} />
+        </label>
+        <button
+          className="btn ghost"
+          onClick={() => ctx.update((s) => simulateWorkout(s, minutes, new Date(), strain)) && ctx.toast(`Added a ${minutes}-minute test workout.`)}
+        >
           Add a test workout
+        </button>
+        <label className="field">
+          <span>
+            Test weight: <b>{pounds} lb</b>
+          </span>
+          <input type="range" min={100} max={300} step={0.5} value={pounds} onChange={(e) => setPounds(Number(e.target.value))} />
+        </label>
+        <button
+          className="btn ghost"
+          onClick={() =>
+            ctx.update((s) => simulateBody(s, { heightM: s.body?.heightM ?? 1.8, weightKg: pounds / KG_TO_LB })) && ctx.toast(`Weight set to ${pounds} lb.`)
+          }
+        >
+          Set a test weight
         </button>
         <button
           className="btn ghost"

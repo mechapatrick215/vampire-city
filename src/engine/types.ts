@@ -48,6 +48,8 @@ export interface WorkoutRecord {
   end: string;
   tzOffset: string;
   sport: string;
+  /** WHOOP strain (0-21), once WHOOP has scored the workout. */
+  strain?: number | null;
   debug?: boolean;
 }
 
@@ -57,7 +59,14 @@ export interface WorkoutLog {
   minutes: number;
   gold: number;
   sport: string;
+  strain?: number;
   debug?: boolean;
+}
+
+/** WHOOP body measurement: the height and weight last entered in the WHOOP app. */
+export interface BodyRecord {
+  heightM: number;
+  weightKg: number;
 }
 
 export type RuleKey =
@@ -119,12 +128,17 @@ export interface NightLog {
   townBefore?: Town;
 }
 
-export type QuestType = 'minutes' | 'long' | 'days';
+export type QuestType = 'minutes' | 'long' | 'days' | 'weight' | 'reading' | 'clean' | 'scripture' | 'strain';
+
+/** Who hands out a quest. */
+export type GiverId = 'captain' | 'mayor' | 'watch' | 'scholar' | 'herbalist' | 'priest' | 'guard';
 
 export interface QuestOffer {
   type: QuestType;
   /** Index into the target ladder for this quest type. */
   level: number;
+  /** Missing in older saves: the captain. */
+  giver?: GiverId;
 }
 
 export interface ActiveQuest extends QuestOffer {
@@ -133,6 +147,10 @@ export interface ActiveQuest extends QuestOffer {
   reward: number;
   startedOn: string;
   auto?: boolean;
+  /** Weight quests: WHOOP weight when the quest started. */
+  startWeightKg?: number;
+  /** Habit quests: the player's yes/no answer per day (date of the day or night asked about). */
+  checkins?: Record<string, boolean>;
 }
 
 export interface QuestResult {
@@ -143,6 +161,7 @@ export interface QuestResult {
   progress: number;
   paid: number;
   outcome: 'complete' | 'partial' | 'failed' | 'abandoned';
+  giver?: GiverId;
 }
 
 export interface QuestBoard {
@@ -151,9 +170,11 @@ export interface QuestBoard {
   rerolled: boolean;
   active: ActiveQuest | null;
   abandonedOn: string | null;
-  /** Highest unlocked level per quest type. Finishing a quest unlocks the next one. */
-  unlocked: Record<QuestType, number>;
+  /** Highest unlocked level per quest type. Finishing a quest unlocks the next one. Missing types are level 0. */
+  unlocked: Partial<Record<QuestType, number>>;
   history: QuestResult[];
+  /** The day the mayor starts handing out quests too (the day after the second completed quest). */
+  mayorFrom?: string;
 }
 
 /** A building change the villagers talk about on the day `showOn`. */
@@ -180,4 +201,8 @@ export interface GameState {
   nextId: number;
   /** Recent building changes, for the villagers' comments. Missing in older saves. */
   news?: TownNews[];
+  /** Latest WHOOP height and weight. Missing until WHOOP shares it. */
+  body?: BodyRecord | null;
+  /** True when the last sync could not read body measurements (the WHOOP sign-in predates that permission). */
+  bodyUnavailable?: boolean;
 }

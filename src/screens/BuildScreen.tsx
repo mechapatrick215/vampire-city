@@ -2,13 +2,14 @@ import type { Ctx } from '../App';
 import { art, buildingArt, ICON } from '../art';
 import StatBar from '../components/StatBar';
 import { doBuild, doRestore } from '../engine/game';
-import { BUILDING_INFO, RULES, SPECIALS } from '../engine/rules';
+import { BUILDING_INFO, buildCost, RULES, SPECIALS } from '../engine/rules';
 import { activeSpecials, canBuild } from '../engine/town';
 import type { SpecialKind } from '../engine/types';
 
 export default function BuildScreen({ ctx }: { ctx: Ctx }) {
   const t = ctx.game.town;
-  const options: (SpecialKind | 'dwelling')[] = ['dwelling', ...SPECIALS];
+  // Cheapest first.
+  const options: (SpecialKind | 'dwelling')[] = (['dwelling', ...SPECIALS] as (SpecialKind | 'dwelling')[]).sort((a, b) => buildCost(a) - buildCost(b));
   const broken = t.buildings.filter((b) => b.status !== 'active');
   const perBuilding = activeSpecials(t).length ? Math.floor(t.population / activeSpecials(t).length) : null;
 
@@ -50,7 +51,7 @@ export default function BuildScreen({ ctx }: { ctx: Ctx }) {
       )}
 
       <section>
-        <h2 className="subtitle">New buildings ({RULES.buildCost} gold each)</h2>
+        <h2 className="subtitle">New buildings</h2>
         <ul className="cards">
           {options.map((k) => {
             const check = canBuild(t, k);
@@ -62,7 +63,7 @@ export default function BuildScreen({ ctx }: { ctx: Ctx }) {
                 <div className="card-body">
                   <h3>{BUILDING_INFO[k].name}</h3>
                   <p className="muted">{BUILDING_INFO[k].effect}</p>
-                  {!check.ok && check.reason !== `Needs ${RULES.buildCost} gold` && <p className="small">{check.reason}</p>}
+                  {!check.ok && !check.noGold && <p className="small">{check.reason}</p>}
                 </div>
                 <button
                   className="btn buy"
@@ -70,14 +71,14 @@ export default function BuildScreen({ ctx }: { ctx: Ctx }) {
                   onClick={() => ctx.update((g) => doBuild(g, k, ctx.today)) && ctx.toast(`${BUILDING_INFO[k].name} built.`)}
                 >
                   <img src={ICON.coin} alt="" />
-                  {RULES.buildCost}
+                  {buildCost(k)}
                 </button>
               </li>
             );
           })}
         </ul>
       </section>
-      <p className="muted small center">Gold comes from WHOOP workouts: 1 gold per minute, Monday to Saturday.</p>
+      <p className="muted small center">Gold comes from WHOOP workouts: 1 gold for every 2 minutes, Monday to Saturday.</p>
     </div>
   );
 }

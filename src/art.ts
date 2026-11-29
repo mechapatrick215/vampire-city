@@ -1,5 +1,6 @@
 import manifest from './art-manifest.json';
-import type { Building, Color, SpecialKind, Town } from './engine/types';
+import { GIVERS } from './engine/givers';
+import type { Building, Color, GiverId, SpecialKind, Town } from './engine/types';
 import { ROLES } from './engine/villagers';
 
 export const art = (name: string) => `/art/${name}.webp`;
@@ -54,4 +55,16 @@ export function buildingArt(b: Building, town: Town): string {
       if (b.status === 'ruin') return art(`vc_ruin_${b.kind}_base`);
       return art(`vc_bldg_${b.kind}_${b.status === 'disused' ? 'disused' : 'active'}`);
   }
+}
+
+/**
+ * A questgiver's face. Uses art/source/vc_npc_<id>_portrait.png once it is added;
+ * until then a villager from their building (or a townswoman for the mayor) stands in.
+ */
+export function giverPortrait(id: GiverId): { src: string; standIn: boolean } {
+  const g = GIVERS[id];
+  const file = `vc_npc_${g.portrait}_portrait`;
+  if (manifest.files.includes(file)) return { src: art(file), standIn: false };
+  if (g.building) return { src: roleSprite(g.building, 0).src, standIn: true };
+  return { src: WOMEN[9 % WOMEN.length], standIn: true };
 }

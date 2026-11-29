@@ -12,6 +12,7 @@ import QuestScreen from './screens/QuestScreen';
 import CodexScreen from './screens/CodexScreen';
 import SettingsScreen from './screens/SettingsScreen';
 import RuleSheet from './components/RuleSheet';
+import CheckinPrompt from './components/CheckinPrompt';
 
 export type Tab = 'recap' | 'town' | 'build' | 'quests' | 'codex' | 'settings';
 
@@ -259,7 +260,7 @@ export default function App() {
         </button>
       </nav>
 
-      {rule && <RuleSheet rule={rule} onClose={() => setRule(null)} />}
+      {rule ? <RuleSheet rule={rule} onClose={() => setRule(null)} /> : <CheckinPrompt ctx={ctx} />}
       {toastText && (
         <div className="toast" role="status">
           {toastText}

@@ -15,7 +15,7 @@ What the villagers say on the Town screen. One comment shows at a time, above th
 ## When each section is used
 
 - The colour is last night's colour: **green** is hopeful or funny, **amber** is calm or thoughtful, **red** is gloomy or full of foreboding.
-- **villager** lines can be said by anyone. The others are said only by that building's villagers, so they only appear while the building is active: priest (Temple), fighter (Training Yard), watchman (Watchtower), scholar (Library), herbalist (Apothecary).
+- **villager** lines can be said by anyone. The others are said only by that building's villagers, so they only appear while the building is active: priest (Temple), fighter (Barracks), watchman (Watchtower), scholar (Library), herbalist (Apothecary).
 - **sunday** lines are mixed in on Sundays, said by anyone.
 - **built**, **disused** and **restored** lines are mixed in the day after a building is built, falls into disuse or is restored, said by anyone.
 

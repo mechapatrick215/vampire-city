@@ -4,9 +4,19 @@ import type { BuildingKind, Color, QuestType, SpecialKind } from './types';
 export const RULES = {
   startPopulation: 100,
   perDwellingCap: 50,
-  buildCost: 75,
+  /** Gold to build each kind of building. */
+  buildCosts: { library: 50, watchtower: 75, dwelling: 100, trainingyard: 125, apothecary: 125, temple: 150 } as Record<SpecialKind | 'dwelling', number>,
+  /** You may own this many dwellings more than your population needs. */
+  spareDwellings: 1,
   restoreCost: 40,
-  goldPerMinute: 1,
+  /** Workout minutes per gold coin, rounded down per workout. */
+  minutesPerGold: 2,
+  /** Weight quests are offered only at this BMI or above. */
+  overweightBmi: 25,
+  /** Workouts needed for the Barracks strain quest. */
+  strainWorkouts: 3,
+  /** Completed quests before the mayor starts handing out quests too. */
+  mayorAfterQuests: 2,
   greenGrowth: 2,
   greenThreshold: 85,
   amberThreshold: 70,
@@ -31,39 +41,122 @@ export function colorFor(performance: number): Color {
   return 'red';
 }
 
+export function buildCost(kind: SpecialKind | 'dwelling'): number {
+  return RULES.buildCosts[kind];
+}
+
+/** Gold for one workout: 1 per 2 minutes, rounded down. */
+export function goldFor(minutes: number): number {
+  return Math.floor(minutes / RULES.minutesPerGold);
+}
+
 export const SPECIALS: SpecialKind[] = ['watchtower', 'temple', 'apothecary', 'trainingyard', 'library'];
 
 export const BUILDING_INFO: Record<BuildingKind, { name: string; effect: string }> = {
-  watchtower: { name: 'Watchtower', effect: '25% chance to halve vampire losses on a bad night.' },
-  temple: { name: 'Temple', effect: '50% chance a red night counts as amber for vampires.' },
-  apothecary: { name: 'Apothecary', effect: '+25 points to every green-night vampire removal chance.' },
-  trainingyard: { name: 'Training Yard', effect: '+20% gold on weekly quest rewards.' },
-  library: { name: 'Library', effect: 'Unlocks codex pages on mechanics and lore.' },
-  dwelling: { name: 'Dwelling', effect: 'Room for 50 more villagers.' },
+  watchtower: { name: 'Watchtower', effect: '25% chance to halve vampire losses on a bad night. Offers weight-loss quests.' },
+  temple: { name: 'Temple', effect: '50% chance a red night counts as amber for vampires. Offers holy-book quests.' },
+  apothecary: { name: 'Apothecary', effect: '+25 points to every green-night vampire removal chance. Offers clean-eating quests.' },
+  trainingyard: { name: 'Barracks', effect: '+20% gold on weekly quest rewards. Offers hard-training quests.' },
+  library: { name: 'Library', effect: 'Unlocks codex pages on mechanics and lore. Offers reading quests.' },
+  dwelling: { name: 'Dwelling', effect: 'Room for 50 more villagers. You can build one more than your villagers need.' },
   dock: { name: 'Dock', effect: 'Where the settlers landed.' },
   townhall: { name: 'Town Hall', effect: 'The heart of the settlement.' },
   forestedge: { name: 'Forest Edge', effect: 'The dark woods. Watch it after bad nights.' },
 };
 
-export const QUEST_LADDERS: Record<QuestType, { targets: number[]; baseReward: number; name: string; unit: string }> = {
-  minutes: { targets: [150, 180, 210, 240, 270, 300], baseReward: 60, name: 'Workout minutes', unit: 'minutes total' },
-  long: { targets: [45, 60, 75, 90, 105, 120], baseReward: 40, name: 'Long session', unit: 'minute single workout' },
-  days: { targets: [4, 5, 6], baseReward: 50, name: 'Workout days', unit: 'days with 15+ minutes' },
+/** Where each quest comes from: the default board, or a special building. */
+export type QuestSource = 'default' | SpecialKind;
+
+export interface QuestInfo {
+  name: string;
+  source: QuestSource;
+  /** One target per level. */
+  targets: number[];
+  /** Gold per level. */
+  rewards: number[];
+}
+
+const DEFAULT_REWARDS = [20, 30, 40, 50, 60, 70];
+const SPECIAL_REWARDS = [25, 40, 55];
+
+export const QUESTS: Record<QuestType, QuestInfo> = {
+  minutes: { name: 'Workout minutes', source: 'default', targets: [150, 180, 210, 240, 270, 300], rewards: DEFAULT_REWARDS },
+  long: { name: 'Long session', source: 'default', targets: [45, 60, 75, 90, 105, 120], rewards: DEFAULT_REWARDS },
+  days: { name: 'Workout days', source: 'default', targets: [4, 5, 6], rewards: DEFAULT_REWARDS },
+  /** Pounds lost over the week. */
+  weight: { name: 'Lighter on your feet', source: 'watchtower', targets: [0.4, 0.7, 1.0], rewards: SPECIAL_REWARDS },
+  /** Nights read before bed, Sunday to Saturday night. */
+  reading: { name: 'Reading before bed', source: 'library', targets: [4, 5, 6], rewards: SPECIAL_REWARDS },
+  /** Days eaten clean, Sunday to Saturday. */
+  clean: { name: 'Eating clean', source: 'apothecary', targets: [4, 5, 6], rewards: SPECIAL_REWARDS },
+  /** Days studying the holy books, Sunday to Saturday. */
+  scripture: { name: 'The holy books', source: 'temple', targets: [4, 5, 6], rewards: SPECIAL_REWARDS },
+  /** Minimum strain of each of 3 workouts. */
+  strain: { name: 'Hard training', source: 'trainingyard', targets: [9.5, 11, 12.5], rewards: SPECIAL_REWARDS },
 };
 
+/** Kept for older code paths: same data as QUESTS. */
+export const QUEST_LADDERS = QUESTS;
+
+export const DEFAULT_QUESTS: QuestType[] = ['minutes', 'long', 'days'];
+/** The quest each special building offers while it is active. */
+export const BUILDING_QUEST: Record<SpecialKind, QuestType> = {
+  watchtower: 'weight',
+  library: 'reading',
+  apothecary: 'clean',
+  temple: 'scripture',
+  trainingyard: 'strain',
+};
+
+/** Habit quests: the player answers yes or no each morning about the day or night before. */
+export const HABIT_QUESTS: QuestType[] = ['reading', 'clean', 'scripture'];
+export const isHabit = (t: QuestType) => HABIT_QUESTS.includes(t);
+
+/** The morning question for a habit quest, about yesterday. */
+export const HABIT_QUESTION: Partial<Record<QuestType, string>> = {
+  reading: 'Did you read before bed last night?',
+  clean: 'Did you eat clean yesterday?',
+  scripture: 'Did you study the holy books yesterday?',
+};
+
+export function questLevels(type: QuestType): number {
+  return QUESTS[type].targets.length;
+}
+
 export function questTarget(type: QuestType, level: number): number {
-  const t = QUEST_LADDERS[type].targets;
+  const t = QUESTS[type].targets;
   return t[Math.max(0, Math.min(level, t.length - 1))];
 }
 
-/** Rewards grow by the same ratio as the target. */
 export function questReward(type: QuestType, level: number): number {
-  const l = QUEST_LADDERS[type];
-  return Math.round((l.baseReward * questTarget(type, level)) / l.targets[0]);
+  const r = QUESTS[type].rewards;
+  return r[Math.max(0, Math.min(level, questLevels(type) - 1, r.length - 1))];
 }
 
 export function questLabel(type: QuestType, target: number): string {
-  if (type === 'minutes') return `${target} workout minutes this week`;
-  if (type === 'long') return `One workout of ${target}+ minutes`;
-  return `Work out on ${target} of the 6 days (15+ min)`;
+  switch (type) {
+    case 'minutes':
+      return `${target} workout minutes this week`;
+    case 'long':
+      return `One workout of ${target}+ minutes`;
+    case 'days':
+      return `Work out on ${target} of the 6 days (15+ min)`;
+    case 'weight':
+      return `Lose ${target.toFixed(1)} lb this week`;
+    case 'reading':
+      return `Read before bed on ${target} of 7 nights`;
+    case 'clean':
+      return `Eat clean on ${target} of 7 days`;
+    case 'scripture':
+      return `Study the holy books on ${target} of 7 days`;
+    case 'strain':
+      return `${RULES.strainWorkouts} workouts of ${target}+ strain`;
+  }
 }
+
+/** Body mass index from WHOOP's height (m) and weight (kg). */
+export function bmi(heightM: number, weightKg: number): number {
+  return weightKg / (heightM * heightM);
+}
+
+export const KG_TO_LB = 2.20462;
