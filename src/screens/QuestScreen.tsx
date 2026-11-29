@@ -144,7 +144,7 @@ export default function QuestScreen({ ctx }: { ctx: Ctx }) {
 
       {needsWeight && (
         <button className="notice" onClick={() => ctx.setTab('settings')}>
-          The Captain of the Watch can't see your weight yet. Disconnect and reconnect WHOOP in Settings to share it.
+          Captain Parnassus can't see your weight yet. Disconnect and reconnect WHOOP in Settings to share it.
         </button>
       )}
 
