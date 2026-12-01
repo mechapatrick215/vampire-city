@@ -24,7 +24,7 @@ const WHOOP_TOKEN = 'https://api.prod.whoop.com/oauth/oauth2/token';
 const WHOOP_API = 'https://api.prod.whoop.com/developer';
 // Must be scopes ticked on the WHOOP developer app, or WHOOP answers "invalid_scope".
 // "offline" is not a checkbox there; it asks for a refresh token so you stay signed in.
-const SCOPES = 'offline read:sleep read:workout read:body_measurement';
+const SCOPES = 'offline read:sleep read:workout read:recovery read:body_measurement';
 const COOKIE = 'vc_session';
 const MAX_PAGES = 12;
 
@@ -190,7 +190,7 @@ async function collect(session: Session, path: string, start: string): Promise<a
   return out;
 }
 
-function normalizeSleep(r: any) {
+function normalizeSleep(r: any, recoveryBySleep?: Map<string, number>) {
   return {
     id: String(r.id),
     start: r.start,
@@ -199,7 +199,25 @@ function normalizeSleep(r: any) {
     nap: Boolean(r.nap),
     scored: r.score_state === 'SCORED',
     performance: r.score?.sleep_performance_percentage ?? null,
+    recovery: recoveryBySleep?.get(String(r.id)) ?? null,
   };
+}
+
+/**
+ * Scored WHOOP recoveries by the sleep they follow. Null if WHOOP won't share them,
+ * for example when the sign-in was made before the app asked for read:recovery.
+ */
+async function recoveries(session: Session, start: string): Promise<Map<string, number> | null> {
+  try {
+    const records = await collect(session, '/v2/recovery', start);
+    const out = new Map<string, number>();
+    for (const r of records) {
+      if (r.score_state === 'SCORED' && typeof r.score?.recovery_score === 'number' && r.sleep_id) out.set(String(r.sleep_id), r.score.recovery_score);
+    }
+    return out;
+  } catch {
+    return null;
+  }
 }
 
 function normalizeWorkout(r: any) {
@@ -274,13 +292,15 @@ export default async function handler(req: IncomingMessage, res: ServerResponse)
       const start = startParam && !Number.isNaN(Date.parse(startParam))
         ? new Date(startParam).toISOString()
         : new Date(Date.now() - 7 * 86400_000).toISOString();
-      const [sleeps, workouts, measurement] = await Promise.all([
+      const [sleeps, workouts, measurement, recovery] = await Promise.all([
         collect(session, '/v2/activity/sleep', start),
         collect(session, '/v2/activity/workout', start),
         body(session),
+        recoveries(session, start),
       ]);
       const out: Record<string, unknown> = {
-        sleeps: sleeps.map(normalizeSleep),
+        sleeps: sleeps.map((r) => normalizeSleep(r, recovery ?? undefined)),
+        recoveryOk: recovery !== null,
         workouts: workouts.map(normalizeWorkout),
         body: measurement,
       };

@@ -18,14 +18,19 @@ export async function whoopStatus(): Promise<boolean> {
   }
 }
 
-export async function fetchWhoop(start: string): Promise<{ sleeps: SleepRecord[]; workouts: WorkoutRecord[]; body?: BodyRecord | null }> {
+export async function fetchWhoop(start: string): Promise<{ sleeps: SleepRecord[]; workouts: WorkoutRecord[]; body?: BodyRecord | null; recoveryOk?: boolean }> {
   const r = await fetch(`/api/whoop/data?start=${encodeURIComponent(start)}`, { headers: headers(), credentials: 'same-origin' });
   const body = await r.json().catch(() => ({}));
   if (r.status === 401) throw new NotConnected(body.error || 'Not connected to WHOOP.');
   if (!r.ok) throw new Error(body.error || `Sync failed (${r.status})`);
   if (body.session) setSessionKey(body.session);
   // An older backend sends no body field at all: leave the saved height and weight alone.
-  return { sleeps: body.sleeps || [], workouts: body.workouts || [], body: 'body' in body ? body.body : undefined };
+  return {
+    sleeps: body.sleeps || [],
+    workouts: body.workouts || [],
+    body: 'body' in body ? body.body : undefined,
+    recoveryOk: 'recoveryOk' in body ? Boolean(body.recoveryOk) : undefined,
+  };
 }
 
 export async function whoopLogout(): Promise<void> {

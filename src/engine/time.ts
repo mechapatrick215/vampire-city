@@ -36,13 +36,9 @@ export function mondayOf(ymd: string): string {
   return addDays(ymd, dow === 0 ? -6 : 1 - dow);
 }
 
-/** The quest week a date belongs to: Mon-Sat is this week's Monday, Sunday looks ahead to tomorrow. */
+/** The quest week a date belongs to: weeks run Sunday to Saturday, named by their Sunday. */
 export function questWeekFor(ymd: string): string {
-  return dayOfWeek(ymd) === 0 ? addDays(ymd, 1) : mondayOf(ymd);
-}
-
-export function isEarningDay(ymd: string): boolean {
-  return dayOfWeek(ymd) !== 0;
+  return addDays(ymd, -dayOfWeek(ymd));
 }
 
 export const DAY_NAMES = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];

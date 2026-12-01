@@ -1,15 +1,18 @@
 import type { Ctx } from '../App';
 import { art, buildingArt, ICON } from '../art';
 import StatBar from '../components/StatBar';
-import { doBuild, doRestore } from '../engine/game';
+import { doBuild, doRestore, othoHere } from '../engine/game';
 import { BUILDING_INFO, buildCost, RULES, SPECIALS } from '../engine/rules';
 import { activeSpecials, canBuild } from '../engine/town';
-import type { SpecialKind } from '../engine/types';
+import type { BuildKind } from '../engine/types';
 
 export default function BuildScreen({ ctx }: { ctx: Ctx }) {
   const t = ctx.game.town;
   // Cheapest first.
-  const options: (SpecialKind | 'dwelling')[] = (['dwelling', ...SPECIALS] as (SpecialKind | 'dwelling')[]).sort((a, b) => buildCost(a) - buildCost(b));
+  const kinds: BuildKind[] = ['dwelling', ...SPECIALS];
+  // The Mine joins the menu once Otho has arrived.
+  if (othoHere(ctx.game, ctx.today)) kinds.push('mine');
+  const options = kinds.sort((a, b) => buildCost(a) - buildCost(b));
   const broken = t.buildings.filter((b) => b.status !== 'active');
   const perBuilding = activeSpecials(t).length ? Math.floor(t.population / activeSpecials(t).length) : null;
 
@@ -78,7 +81,7 @@ export default function BuildScreen({ ctx }: { ctx: Ctx }) {
           })}
         </ul>
       </section>
-      <p className="muted small center">Gold comes from WHOOP workouts: 1 gold for every 2 minutes, Monday to Saturday.</p>
+      <p className="muted small center">Gold comes from WHOOP workouts: 1 gold for every 2 minutes, any day of the week.</p>
     </div>
   );
 }

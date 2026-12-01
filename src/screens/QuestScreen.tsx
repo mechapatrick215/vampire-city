@@ -5,21 +5,21 @@ import Portrait from '../components/Portrait';
 import { doAbandon, doPickQuest, doReroll, questData, specialQuestOpen } from '../engine/game';
 import { GIVERS, giverOf } from '../engine/givers';
 import { canChoose, habitDays, questProgress, review, unlockedLevel, weekWorkouts } from '../engine/quests';
-import { isHabit, KG_TO_LB, questLabel, questLevels, questReward, questTarget, QUESTS, RULES } from '../engine/rules';
-import { addDays, dayOfWeek, prettyDate } from '../engine/time';
+import { isHabit, KG_TO_LB, offerLabel, questLevels, questReward, QUESTS, RULES } from '../engine/rules';
+import { addDays, dayOfWeek, prettyDate, questWeekFor } from '../engine/time';
 import { hasActive } from '../engine/town';
 import type { ActiveQuest, QuestOffer } from '../engine/types';
 
-const DAYS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-const HABIT_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 function OfferCard({ ctx, offer, index }: { ctx: Ctx; offer: QuestOffer; index: number }) {
   const board = ctx.game.board;
   const max = Math.min(unlockedLevel(board, offer.type), questLevels(offer.type) - 1);
   const [level, setLevel] = useState(Math.min(offer.level, max));
-  const target = questTarget(offer.type, level);
   const reward = questReward(offer.type, level);
-  const isActive = board.active?.type === offer.type && board.active.level === level;
+  const isMine = offer.type === 'mine';
+  const isActive =
+    board.active?.type === offer.type && board.active.level === level && (offer.type !== 'mine' || board.active.parts?.join() === offer.parts?.join());
   const choose = canChoose(board, ctx.today);
   const open = specialQuestOpen(ctx.game, offer.type);
   const bonus = hasActive(ctx.game.town, 'trainingyard');
@@ -32,7 +32,7 @@ function OfferCard({ ctx, offer, index }: { ctx: Ctx; offer: QuestOffer; index: 
       </div>
       <div className="card-body">
         <h3>{QUESTS[offer.type].name}</h3>
-        <p>{questLabel(offer.type, target)}</p>
+        <p>{offerLabel({ type: offer.type, level, parts: offer.parts })}</p>
         {!open.ok && <p className="small muted">{open.reason}</p>}
         <div className="level">
           <button className="btn tiny ghost" disabled={level <= 0} onClick={() => setLevel(level - 1)} aria-label="Easier">
@@ -48,14 +48,21 @@ function OfferCard({ ctx, offer, index }: { ctx: Ctx; offer: QuestOffer; index: 
         </div>
       </div>
       <div className="offer-side">
-        <span className="reward">
-          <img src={ICON.coin} alt="" />
-          {bonus ? Math.round(reward * (1 + RULES.trainingYardBonus)) : reward}
-        </span>
+        {isMine ? (
+          <span className="reward azurite" aria-label={`${reward} azurite`}>
+            <img src={ICON.azurite} alt="" />
+            {reward}
+          </span>
+        ) : (
+          <span className="reward">
+            <img src={ICON.coin} alt="" />
+            {bonus ? Math.round(reward * (1 + RULES.trainingYardBonus)) : reward}
+          </span>
+        )}
         <button
           className="btn small"
           disabled={isActive || !choose.ok || !open.ok}
-          onClick={() => ctx.update((g) => doPickQuest(g, { type: offer.type, level, giver: offer.giver }, ctx.today)) && ctx.toast('Quest accepted.')}
+          onClick={() => ctx.update((g) => doPickQuest(g, { type: offer.type, level, giver: offer.giver, parts: offer.parts }, ctx.today)) && ctx.toast('Quest accepted.')}
           aria-label={`Pick offer ${index + 1}`}
         >
           {isActive ? 'Active' : board.active ? 'Swap' : 'Pick'}
@@ -68,6 +75,42 @@ function OfferCard({ ctx, offer, index }: { ctx: Ctx; offer: QuestOffer; index: 
 /** Day-by-day view under the progress bar, shaped for the kind of quest. */
 function WeekView({ ctx, q }: { ctx: Ctx; q: ActiveQuest }) {
   const { workouts, body } = ctx.game;
+  if (q.type === 'mine') {
+    // One small view per part, each with its own progress.
+    return (
+      <>
+        {(q.partQuests ?? []).map((part) => {
+          const pq = { ...q, ...part, partQuests: undefined } as ActiveQuest;
+          return (
+            <div key={part.type}>
+              <p className="part-label">
+                <b>{QUESTS[part.type].name}</b> · {questProgress(pq, questData(ctx.game)).label}
+              </p>
+              <WeekView ctx={ctx} q={pq} />
+            </div>
+          );
+        })}
+      </>
+    );
+  }
+  if (q.type === 'recovery') {
+    const days = habitDays(q.weekStart);
+    return (
+      <div className="week habit" aria-label="WHOOP recovery per morning">
+        {days.map((date, i) => {
+          const r = ctx.game.recoveries?.[date];
+          const green = r !== undefined && r >= RULES.greenRecovery;
+          const mark = r === undefined ? '' : `${Math.round(r)}`;
+          return (
+            <div key={date} className={`day ${date === ctx.today ? 'today' : ''} ${date > ctx.today ? 'future' : ''}`}>
+              <div className={`tick ${green ? 'yes' : mark ? 'no' : ''}`}>{mark}</div>
+              <span>{DAYS[i]}</span>
+            </div>
+          );
+        })}
+      </div>
+    );
+  }
   if (isHabit(q.type)) {
     const days = habitDays(q.weekStart);
     return (
@@ -78,7 +121,7 @@ function WeekView({ ctx, q }: { ctx: Ctx; q: ActiveQuest }) {
           return (
             <div key={date} className={`day ${date === ctx.today ? 'today' : ''} ${date > ctx.today ? 'future' : ''}`}>
               <div className={`tick ${a === true ? 'yes' : mark ? 'no' : ''}`}>{mark}</div>
-              <span>{HABIT_DAYS[i]}</span>
+              <span>{DAYS[i]}</span>
             </div>
           );
         })}
@@ -128,15 +171,16 @@ export default function QuestScreen({ ctx }: { ctx: Ctx }) {
   const last = board.history[board.history.length - 1];
   const upcoming = ctx.today < board.weekStart;
   // On Sunday a habit quest from last week waits for the answer about Saturday before it pays out.
-  const settling = Boolean(q) && dow === 0 && !upcoming;
+  const settling = Boolean(q) && q!.weekStart < questWeekFor(ctx.today);
   const needsWeight = (hasActive(ctx.game.town, 'watchtower') && ctx.game.bodyUnavailable) || false;
+  const needsRecovery = (hasActive(ctx.game.town, 'apothecary') && ctx.game.recoveryUnavailable) || false;
 
   return (
     <div className="stack">
       <h1 className="title">Quest board</h1>
       <p className="muted">
         {upcoming ? `Next week starts ${prettyDate(board.weekStart)}. ` : `Week of ${prettyDate(board.weekStart)}. `}
-        Workouts count Monday to Saturday; nightly habits count Sunday to Saturday.{' '}
+        The week runs Sunday to Saturday, and Sunday workouts count.{' '}
         <button className="link" onClick={() => ctx.showRule('quests')}>
           How quests work
         </button>
@@ -148,12 +192,26 @@ export default function QuestScreen({ ctx }: { ctx: Ctx }) {
         </button>
       )}
 
+      {needsRecovery && (
+        <button className="notice" onClick={() => ctx.setTab('settings')}>
+          Wren can't see your WHOOP recovery yet. Disconnect and reconnect WHOOP in Settings to share it.
+        </button>
+      )}
+
       {last && dow === 0 && !settling && (
-        <div className={`panel result ${last.paid > 0 ? 'good' : ''}`}>
-          <img src={ICON.coin} alt="" />
+        <div className={`panel result ${last.paid > 0 || (last.azurite ?? 0) > 0 ? 'good' : ''}`}>
+          <img src={last.type === 'mine' ? ICON.azurite : ICON.coin} alt="" />
           <p>
             Last week: {QUESTS[last.type].name}, {Math.round(last.progress * 100)}% done.{' '}
-            {last.outcome === 'abandoned' ? 'Abandoned.' : last.paid > 0 ? `Paid ${last.paid} gold.` : 'No reward.'}
+            {last.outcome === 'abandoned'
+              ? 'Abandoned.'
+              : last.type === 'mine'
+                ? last.azurite
+                  ? `Paid ${last.azurite} azurite.`
+                  : 'No azurite: both parts must be done.'
+                : last.paid > 0
+                  ? `Paid ${last.paid} gold.`
+                  : 'No reward.'}
           </p>
         </div>
       )}
@@ -165,7 +223,7 @@ export default function QuestScreen({ ctx }: { ctx: Ctx }) {
             <div>
               <h2>{QUESTS[q.type].name}</h2>
               <p className="muted">
-                {GIVERS[giverOf(q)].name} · {questLabel(q.type, q.target)} · reward {q.reward} gold{q.auto ? ' · started automatically' : ''}
+                {GIVERS[giverOf(q)].name} · {offerLabel(q)} · reward {q.reward} {q.type === 'mine' ? 'azurite' : 'gold'}{q.auto ? ' · started automatically' : ''}
               </p>
             </div>
           </div>
@@ -175,7 +233,7 @@ export default function QuestScreen({ ctx }: { ctx: Ctx }) {
               <>
                 <div className="bar" role="progressbar" aria-valuenow={Math.round(p.fraction * 100)} aria-valuemin={0} aria-valuemax={100}>
                   <div className="fill" style={{ width: `${p.fraction * 100}%` }} />
-                  <div className="half" title="50%: pays a third" />
+                  {q.type !== 'mine' && <div className="half" title="50%: pays a third" />}
                 </div>
                 <p className="bar-label">
                   {p.label} · {Math.round(p.fraction * 100)}%
@@ -248,7 +306,7 @@ export default function QuestScreen({ ctx }: { ctx: Ctx }) {
                 <span>{prettyDate(h.weekStart)}</span>
                 <span>{QUESTS[h.type].name}</span>
                 <span className="muted right">
-                  {h.outcome === 'abandoned' ? 'abandoned' : `${Math.round(h.progress * 100)}%, +${h.paid}`}
+                  {h.outcome === 'abandoned' ? 'abandoned' : `${Math.round(h.progress * 100)}%, +${h.type === 'mine' ? `${h.azurite ?? 0} azurite` : h.paid}`}
                 </span>
               </li>
             ))}

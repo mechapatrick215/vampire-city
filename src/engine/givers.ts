@@ -9,6 +9,7 @@ export const GIVERS: Record<GiverId, { name: string; title: string; portrait: st
   herbalist: { name: 'Wren Thistlewood', title: 'The herbalist', portrait: 'herbalist', building: 'apothecary' },
   priest: { name: 'Father Anselm', title: 'Priest of the Temple', portrait: 'priest', building: 'temple' },
   guard: { name: 'Captain Bram Ostrander', title: 'Captain of the Guard', portrait: 'guard', building: 'trainingyard' },
+  otho: { name: 'Otho', title: 'The miner', portrait: 'otho' },
 };
 
 /** Who gives each special building's quest. Default quests come from the captain or the mayor. */
@@ -16,8 +17,10 @@ export const QUEST_GIVER: Partial<Record<QuestType, GiverId>> = {
   weight: 'watch',
   reading: 'scholar',
   clean: 'herbalist',
+  recovery: 'herbalist',
   scripture: 'priest',
   strain: 'guard',
+  mine: 'otho',
 };
 
 export function giverOf(q: { type: QuestType; giver?: GiverId }): GiverId {

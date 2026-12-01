@@ -1,5 +1,5 @@
 import { buildCost, RULES, SPECIALS } from './rules';
-import type { Building, BuildingKind, SpecialKind, Town } from './types';
+import type { Building, BuildingKind, BuildKind, SpecialKind, Town } from './types';
 
 const START_KINDS: { kind: BuildingKind; variant?: 'a' | 'b' | 'c' }[] = [
   { kind: 'dock' },
@@ -25,6 +25,7 @@ export function newTown(): Town {
     buildings: startingBuildings(),
     fallCount: 0,
     lastColor: null,
+    azurite: 0,
   };
 }
 
@@ -70,7 +71,7 @@ export function standingDwellings(t: Town): number {
 }
 
 /** Can a new building of this kind be raised? Specials are one of each (restore the old one instead). */
-export function canBuild(t: Town, kind: SpecialKind | 'dwelling'): { ok: boolean; reason?: string; noGold?: boolean } {
+export function canBuild(t: Town, kind: BuildKind): { ok: boolean; reason?: string; noGold?: boolean } {
   if (kind === 'dwelling' && standingDwellings(t) >= maxDwellings(t)) {
     return { ok: false, reason: `${t.population} villagers need ${dwellingsNeeded(t)} dwellings. You can have one spare, so no more for now.` };
   }
@@ -83,7 +84,7 @@ export function canBuild(t: Town, kind: SpecialKind | 'dwelling'): { ok: boolean
   return { ok: true };
 }
 
-export function build(t: Town, kind: SpecialKind | 'dwelling', id: string): Town {
+export function build(t: Town, kind: BuildKind, id: string): Town {
   const check = canBuild(t, kind);
   if (!check.ok) throw new Error(check.reason);
   const next = cloneTown(t);
@@ -111,14 +112,15 @@ export function restore(t: Town, buildingId: string): Town {
 }
 
 /**
- * The town falls: new settlers arrive and start from the starting state.
- * Everything else from the old town stays behind as ruins that can be restored for 40 gold.
+ * The town falls: new settlers arrive and start from the starting state (gold and azurite back to 0).
+ * Everything else from the old town stays behind as ruins that can be restored for 40 gold,
+ * except the Mine, which stays standing and active.
  */
 export function fallTown(t: Town): Town {
   const fresh = newTown();
   const startIds = new Set(fresh.buildings.map((b) => b.id));
   const ruins = t.buildings
     .filter((b) => !startIds.has(b.id))
-    .map((b) => ({ ...b, status: 'ruin' as const }));
+    .map((b) => (b.kind === 'mine' ? { ...b } : { ...b, status: 'ruin' as const }));
   return { ...fresh, buildings: [...fresh.buildings, ...ruins], fallCount: t.fallCount + 1 };
 }

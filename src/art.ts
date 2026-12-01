@@ -12,6 +12,7 @@ export const ICON = {
   red: art('icon_6'),
   skull: art('icon_4'),
   scroll: art('icon_7'),
+  azurite: art('vc_icon_azurite'),
 };
 
 export const moonFor = (c: Color) => ICON[c];

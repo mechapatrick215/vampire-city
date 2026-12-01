@@ -29,7 +29,7 @@ describe('WHOOP backend', () => {
     const loc = new URL(r.headers.location);
     expect(loc.origin + loc.pathname).toBe('https://api.prod.whoop.com/oauth/oauth2/auth');
     expect(loc.searchParams.get('redirect_uri')).toBe('https://vampire-city.vercel.app/api/whoop/callback');
-    expect(loc.searchParams.get('scope')).toBe('offline read:sleep read:workout read:body_measurement');
+    expect(loc.searchParams.get('scope')).toBe('offline read:sleep read:workout read:recovery read:body_measurement');
     expect(loc.searchParams.get('state')!.length).toBeGreaterThan(8);
     expect(r.headers.location).not.toContain('test-secret');
   });

@@ -383,6 +383,25 @@ button {
   grid-template-columns: repeat(3, 1fr);
   gap: 8px;
 }
+/* With the azurite counter: four across, population a little wider. */
+.statbar.four {
+  grid-template-columns: 1fr 1fr 1.35fr 0.85fr;
+  gap: 6px;
+}
+.statbar.four .stat {
+  gap: 4px;
+  min-width: 0;
+}
+.statbar.four .stat b {
+  font-size: 16px;
+}
+.statbar.four .stat small {
+  font-size: 11px;
+}
+.statbar.four .stat img {
+  width: 18px;
+  height: 18px;
+}
 
 .stat {
   display: flex;
@@ -1012,8 +1031,8 @@ button {
 
 .week {
   display: grid;
-  grid-template-columns: repeat(6, 1fr);
-  gap: 6px;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 4px;
   margin: 14px 0 12px;
 }
 
@@ -1327,4 +1346,25 @@ textarea {
 .week.habit {
   grid-template-columns: repeat(7, 1fr);
   gap: 4px;
+}
+.sheet.intro p {
+  margin: 0 0 10px;
+  line-height: 1.45;
+}
+.sheet.intro .portrait.big {
+  width: 88px;
+  height: 88px;
+}
+.sheet.intro .checkin-head small {
+  display: block;
+}
+.stat.azurite b {
+  color: #8fc3ff;
+}
+.reward.azurite {
+  color: #8fc3ff;
+}
+.part-label {
+  margin: 8px 0 2px;
+  font-size: 13px;
 }
