@@ -56,10 +56,10 @@ describe('picking a comment', () => {
     expect(kinds.filter((k) => k === 'mood').length).toBeGreaterThan(100);
   });
 
-  it('mixes in rest-day lines on Sundays only', () => {
+  it('makes every other comment a rest-day line on Sundays, and none on other days', () => {
     const rng = makeRng('d');
     const kinds = (day: string) => Array.from({ length: 300 }, (_, i) => pickComment(book, 'priest', { color: 'green', today: day, news: [], count: i }, rng)!.kind);
-    expect(kinds(sunday).filter((k) => k === 'sunday').length).toBeGreaterThan(60);
+    expect(kinds(sunday)).toEqual(Array.from({ length: 300 }, (_, i) => (i % 2 === 0 ? 'sunday' : 'mood')));
     expect(kinds(tuesday)).not.toContain('sunday');
   });
 

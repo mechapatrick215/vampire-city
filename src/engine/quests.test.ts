@@ -5,7 +5,7 @@ import { makeOffers, questProgress } from './quests';
 import { goldFor, KG_TO_LB } from './rules';
 import type { GameState, QuestType, SpecialKind, WorkoutRecord } from './types';
 
-// 2026-11-22 is a Sunday; the quest week runs Monday 23rd to Saturday 28th, settled Sunday 29th.
+// 2026-11-22 is a Sunday; the quest week runs Sunday 22nd to Saturday 28th, settled Sunday 29th.
 const SUN = '2026-11-22';
 const MON = '2026-11-23';
 const SAT = '2026-11-28';
@@ -119,10 +119,10 @@ describe('habit quests', () => {
     g = doCheckin(g, '2026-11-27', true, SAT);
     const gold = g.town.gold;
     g = tick(g, NEXT_SUN);
-    expect(g.board.active!.weekStart).toBe(MON); // not settled yet
+    expect(g.board.active!.weekStart).toBe(SUN); // not settled yet
     expect(checkinDue(g, NEXT_SUN)).toEqual({ date: SAT, type: 'reading' });
     g = doCheckin(g, SAT, true, NEXT_SUN);
-    expect(g.board.weekStart).toBe(NEXT_MON);
+    expect(g.board.weekStart).toBe(NEXT_SUN);
     expect(g.board.history.at(-1)!.outcome).toBe('complete');
     expect(g.town.gold - gold).toBe(25);
   });

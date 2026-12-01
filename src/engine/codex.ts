@@ -26,9 +26,9 @@ export const RULE_TEXT: Record<RuleKey, { title: string; body: string }> = {
   },
   gold: {
     title: 'Gold',
-    body: 'Every 2 minutes of a WHOOP workout from Monday to Saturday earn 1 gold (rounded down for each workout), credited when the workout syncs.',
+    body: 'Every 2 minutes of a WHOOP workout earn 1 gold (rounded down for each workout), any day of the week, credited when the workout syncs.',
   },
-  sunday: { title: 'Sunday rest', body: 'Sunday workouts earn no gold and count toward no quest. Rest is part of the game.' },
+  sunday: { title: 'Sunday', body: 'The quest week runs Sunday to Saturday. Sunday workouts earn gold and count toward the week that starts that day.' },
   disuse: {
     title: 'Disuse (15:1 rule)',
     body: 'After each night, if there are fewer than 15 villagers per active building (not counting dwellings), there is a 50% chance one building falls into disuse. Restore it for 40 gold.',
@@ -39,15 +39,27 @@ export const RULE_TEXT: Record<RuleKey, { title: string; body: string }> = {
   },
   fall: {
     title: 'The fall',
-    body: 'When the population reaches 0 the town falls. New settlers start again with 100 villagers, and every extra building stays behind as a ruin you can restore for 40 gold.',
+    body: 'When the population reaches 0 the town falls. New settlers start again with 100 villagers and no gold or azurite, and every extra building stays behind as a ruin you can restore for 40 gold. The Mine is the exception: it stays standing and in use.',
   },
   watchtower: { title: 'Watchtower', body: '25% chance to halve vampire losses on an amber or red night.' },
   temple: { title: 'Temple', body: '50% chance a red night counts as amber for vampire effects (no warning, no new vampire). Villagers can still be lost.' },
-  apothecary: { title: 'Apothecary', body: '+25 percentage points to each green-night removal chance (50% becomes 75%).' },
+  apothecary: { title: 'Apothecary', body: '+25 percentage points to each green-night removal chance (50% becomes 75%). The herbalist offers green-morning quests.' },
+  recovery: {
+    title: 'Green mornings',
+    body: 'The Apothecary quest counts mornings, Sunday to Saturday, when your WHOOP recovery is 67% or more (green in WHOOP). It is read from WHOOP automatically; there is nothing to answer.',
+  },
+  mine: {
+    title: 'The Mine',
+    body: 'Otho arrives the morning after all five special buildings are in use at once, and the Mine (250 gold) appears in the build menu. Once built, it never falls into disuse and survives a fall. Each week one of the three offers is a mine quest: two building quests at once, at the mine level (1 to 3). Finish both parts for azurite equal to the level. Half done pays nothing, and mine quests pay no gold.',
+  },
+  azurite: {
+    title: 'Azurite',
+    body: 'Blue stone from the old mine, earned only from mine quests (1, 2 or 3 per quest). Nothing spends it yet: it is a measure of how far the town has come. A fall loses it all.',
+  },
   trainingyard: { title: 'Barracks', body: '+20% gold on weekly quest rewards. The Captain of the Guard offers hard-training quests.' },
   quests: {
     title: 'Weekly quests',
-    body: 'One quest runs each week, paid out on Sunday. Reach 50% for a third of the reward, 100% for all of it. Swap freely until Wednesday. Captain Hargrave posts the default quests (workout minutes, long sessions, workout days: 20, 30, 40 gold and up). Each special building in use adds its own quests (25, 40, 55 gold): weight loss from the Watchtower while your BMI is 25 or more, reading from the Library, clean eating from the Apothecary, the holy books from the Temple, and hard training from the Barracks. With two or more, you get three offers. For reading, eating and holy-book quests the app asks each morning whether you did it the day before; a day you don\'t answer counts as no.',
+    body: 'One quest runs each week, paid out on Sunday. Reach 50% for a third of the reward, 100% for all of it. Swap freely until Wednesday. Captain Hargrave posts the default quests (workout minutes, long sessions, workout days: 20, 30, 40 gold and up). Each special building in use adds its own quests (25, 40, 55 gold): weight loss from the Watchtower while your BMI is 25 or more, reading from the Library, green WHOOP recovery from the Apothecary, the holy books from the Temple, and hard training from the Barracks. With two or more, you get three offers; once the Mine is built, one of them is always a mine quest. The week runs Sunday to Saturday. For reading and holy-book quests the app asks each morning whether you did it the day before; a day you don\'t answer counts as no.',
   },
   'no-record': { title: 'No sleep record', body: 'A night WHOOP did not record is a non-event. Nothing happens, and streaks are neither broken nor extended.' },
 };
@@ -101,7 +113,7 @@ export const CODEX: CodexPage[] = [
     hint: 'Build the Library.',
     body: [
       'Finishing a quest unlocks a harder version that pays more: default quests pay 20, 30, 40 gold and up, building quests 25, 40 and 55.',
-      'If you have not picked by Monday, the cheapest offer starts on its own. Rerolling the offers costs 10 gold, once a week.',
+      'If you have not picked by Monday, the cheapest offer starts on its own (Sunday still counts). Rerolling the offers costs 10 gold, once a week.',
       'Abandoning is allowed, but you must wait until the next day to pick again.',
     ],
   },

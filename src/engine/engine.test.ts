@@ -219,10 +219,11 @@ describe('quests', () => {
       { id: '2', date: '2026-11-24', minutes: 10, gold: 10, sport: 'run' },
       { id: '3', date: '2026-11-24', minutes: 10, gold: 10, sport: 'run' },
       { id: '4', date: '2026-11-25', minutes: 5, gold: 5, sport: 'run' },
-      { id: '5', date: '2026-11-29', minutes: 60, gold: 0, sport: 'run' },
+      { id: '5', date: '2026-11-29', minutes: 60, gold: 30, sport: 'run' }, // next week's Sunday
+      { id: '6', date: '2026-11-22', minutes: 60, gold: 30, sport: 'run' }, // this week's Sunday
     ];
-    expect(questProgress({ type: 'days', target: 4, weekStart: '2026-11-23' }, ws).value).toBe(2);
-    expect(questProgress({ type: 'minutes', target: 150, weekStart: '2026-11-23' }, ws).value).toBe(45);
+    expect(questProgress({ type: 'days', target: 4, weekStart: '2026-11-22' }, ws).value).toBe(3);
+    expect(questProgress({ type: 'minutes', target: 150, weekStart: '2026-11-22' }, ws).value).toBe(105);
   });
 
   it('auto-start the easier offer, lock swaps after Wednesday and pay out on Sunday', () => {
@@ -233,11 +234,11 @@ describe('quests', () => {
     board = r.board;
     expect(canChoose(board, '2026-11-25').ok).toBe(true); // Wednesday
     expect(canChoose(board, '2026-11-26').ok).toBe(false); // Thursday
-    const ws = [{ id: '1', date: '2026-11-24', minutes: 300, gold: 300, sport: 'run' }];
+    const ws = ['2026-11-22', '2026-11-24', '2026-11-26', '2026-11-28'].map((date, i) => ({ id: `${i}`, date, minutes: 75, gold: 37, sport: 'run' }));
     r = refreshBoard(board, '2026-11-29', ws, false); // Sunday
     expect(r.result?.outcome).toBe('complete');
     expect(r.gold).toBe(board.active!.reward);
-    expect(r.board.weekStart).toBe('2026-11-30');
+    expect(r.board.weekStart).toBe('2026-11-29');
     expect(r.board.active).toBeNull();
     expect(r.board.unlocked[board.active!.type]).toBe(1);
   });
@@ -246,8 +247,8 @@ describe('quests', () => {
 describe('time', () => {
   it('works out quest weeks and local dates', () => {
     expect(mondayOf('2026-11-29')).toBe('2026-11-23');
-    expect(questWeekFor('2026-11-29')).toBe('2026-11-30');
-    expect(questWeekFor('2026-11-28')).toBe('2026-11-23');
+    expect(questWeekFor('2026-11-29')).toBe('2026-11-29');
+    expect(questWeekFor('2026-11-28')).toBe('2026-11-22');
     expect(localDate('2026-11-29T03:00:00.000Z', '-05:00')).toBe('2026-11-28');
   });
 });
@@ -272,14 +273,14 @@ describe('sync', () => {
     sport: 'running',
   });
 
-  it('credits gold Monday to Saturday only, ignores naps, and never double counts', () => {
+  it('credits gold every day including Sunday, ignores naps, and never double counts', () => {
     const g = newGame(new Date('2026-11-21T12:00:00Z'), '2026-11-21');
     const input = {
       sleeps: [sleep('s1', '2026-11-24T12:00:00Z', 90), sleep('nap', '2026-11-24T20:00:00Z', 30, { nap: true }), sleep('u', '2026-11-25T12:00:00Z', 30, { scored: false })],
       workouts: [workout('w1', '2026-11-23T17:00:00Z', 30), workout('sun', '2026-11-22T17:00:00Z', 45)],
     };
     const a = applySync(g, input, now, '2026-11-25');
-    expect(a.town.gold).toBe(15); // 30 minutes = 15 gold; Sunday earns none
+    expect(a.town.gold).toBe(37); // 30 minutes = 15 gold, plus 22 for the 45-minute Sunday workout
     expect(a.nights.length).toBe(1);
     expect(a.town.population).toBe(102);
     const b = applySync(a, input, now, '2026-11-25');

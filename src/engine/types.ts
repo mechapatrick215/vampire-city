@@ -1,7 +1,9 @@
 export type Color = 'green' | 'amber' | 'red';
 
 export type SpecialKind = 'watchtower' | 'temple' | 'apothecary' | 'trainingyard' | 'library';
-export type BuildingKind = SpecialKind | 'dwelling' | 'dock' | 'townhall' | 'forestedge';
+export type BuildingKind = SpecialKind | 'dwelling' | 'mine' | 'dock' | 'townhall' | 'forestedge';
+/** Anything the build menu can raise. */
+export type BuildKind = SpecialKind | 'dwelling' | 'mine';
 export type BuildingStatus = 'active' | 'disused' | 'ruin';
 
 export interface Building {
@@ -26,6 +28,8 @@ export interface Town {
   fallCount: number;
   /** Colour of the most recent night, for the look of the Forest Edge. */
   lastColor: Color | null;
+  /** Endgame resource from mine quests. Lost in a fall. Missing in older saves (0). */
+  azurite?: number;
 }
 
 /** A WHOOP sleep, normalized by the backend. */
@@ -37,6 +41,8 @@ export interface SleepRecord {
   nap: boolean;
   scored: boolean;
   performance: number | null;
+  /** WHOOP recovery score (0-100) for the morning this sleep ended. Missing when WHOOP won't share it. */
+  recovery?: number | null;
   /** Made with the debug panel, not WHOOP. */
   debug?: boolean;
 }
@@ -87,6 +93,9 @@ export type RuleKey =
   | 'apothecary'
   | 'trainingyard'
   | 'quests'
+  | 'recovery'
+  | 'mine'
+  | 'azurite'
   | 'no-record';
 
 export interface RecapEvent {
@@ -128,10 +137,11 @@ export interface NightLog {
   townBefore?: Town;
 }
 
-export type QuestType = 'minutes' | 'long' | 'days' | 'weight' | 'reading' | 'clean' | 'scripture' | 'strain';
+/** `clean` is the retired Apothecary quest, kept so older saves still read. `mine` combines two building quests. */
+export type QuestType = 'minutes' | 'long' | 'days' | 'weight' | 'reading' | 'clean' | 'recovery' | 'scripture' | 'strain' | 'mine';
 
 /** Who hands out a quest. */
-export type GiverId = 'captain' | 'mayor' | 'watch' | 'scholar' | 'herbalist' | 'priest' | 'guard';
+export type GiverId = 'captain' | 'mayor' | 'watch' | 'scholar' | 'herbalist' | 'priest' | 'guard' | 'otho';
 
 export interface QuestOffer {
   type: QuestType;
@@ -139,6 +149,16 @@ export interface QuestOffer {
   level: number;
   /** Missing in older saves: the captain. */
   giver?: GiverId;
+  /** Mine quests: the two building quests combined. */
+  parts?: QuestType[];
+}
+
+/** One half of a mine quest, tracked like a quest of its own. */
+export interface QuestPart {
+  type: QuestType;
+  target: number;
+  startWeightKg?: number;
+  checkins?: Record<string, boolean>;
 }
 
 export interface ActiveQuest extends QuestOffer {
@@ -151,6 +171,8 @@ export interface ActiveQuest extends QuestOffer {
   startWeightKg?: number;
   /** Habit quests: the player's yes/no answer per day (date of the day or night asked about). */
   checkins?: Record<string, boolean>;
+  /** Mine quests: each part with its own target and answers. */
+  partQuests?: QuestPart[];
 }
 
 export interface QuestResult {
@@ -162,6 +184,8 @@ export interface QuestResult {
   paid: number;
   outcome: 'complete' | 'partial' | 'failed' | 'abandoned';
   giver?: GiverId;
+  /** Azurite paid by a mine quest. */
+  azurite?: number;
 }
 
 export interface QuestBoard {
@@ -205,4 +229,18 @@ export interface GameState {
   body?: BodyRecord | null;
   /** True when the last sync could not read body measurements (the WHOOP sign-in predates that permission). */
   bodyUnavailable?: boolean;
+  /** WHOOP recovery score per morning (local date the sleep ended). Missing in older saves. */
+  recoveries?: Record<string, number>;
+  /** True when the last sync could not read recovery (the WHOOP sign-in predates that permission). */
+  recoveryUnavailable?: boolean;
+  /** Questgiver pop-ups: who introduces themselves on which day. Missing in older saves. */
+  intros?: GiverIntro[];
+  /** The day Otho arrived (the morning after the town was complete). Missing until then. */
+  othoFrom?: string;
+}
+
+export interface GiverIntro {
+  giver: GiverId;
+  showOn: string;
+  seen: boolean;
 }

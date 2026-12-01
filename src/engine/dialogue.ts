@@ -21,9 +21,9 @@ export type DialogueTopic =
 export const DIALOGUE: Record<DialogueTopic, string[]> = {
   tutorial: [
     "Welcome ashore. Sleep well and these folk will thrive. Sleep poorly and... well. Best you sleep well.",
-    "Every minute you train, Monday to Saturday, puts a gold coin in the town chest. Sunday is for rest.",
+    "Every two minutes you train puts a gold coin in the town chest, any day of the week.",
     "Seventy-five gold raises a new building. Dwellings make room for fifty more souls.",
-    "Each week I'll post a quest on the board. Finish it by Saturday night and you'll be paid on Sunday.",
+    "Each Sunday I'll post a quest on the board. Finish it by Saturday night and you'll be paid the next morning.",
     "Keep an eye on the forest edge. When it turns grim, something is watching us.",
   ],
   green: [

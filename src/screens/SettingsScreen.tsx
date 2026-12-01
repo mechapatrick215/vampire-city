@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { Ctx } from '../App';
 import { whoopLogout } from '../api';
-import { replayNight, simulateBody, simulateNight, simulateWorkout } from '../engine/game';
+import { replayNight, simulateBody, simulateNight, simulateRecovery, simulateWorkout } from '../engine/game';
 import { bmi, colorFor, KG_TO_LB } from '../engine/rules';
 import { prettyDate } from '../engine/time';
 import type { GameState } from '../engine/types';
@@ -12,6 +12,7 @@ export default function SettingsScreen({ ctx }: { ctx: Ctx }) {
   const [minutes, setMinutes] = useState(30);
   const [strain, setStrain] = useState(10);
   const [pounds, setPounds] = useState(200);
+  const [recovery, setRecovery] = useState(70);
   const [pasted, setPasted] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
   const [replay, setReplay] = useState<string | null>(null);
@@ -178,6 +179,15 @@ export default function SettingsScreen({ ctx }: { ctx: Ctx }) {
           }
         >
           Set a test weight
+        </button>
+        <label className="field">
+          <span>
+            Recovery this morning: <b>{recovery}%</b> ({recovery >= 67 ? 'green' : recovery >= 34 ? 'yellow' : 'red'})
+          </span>
+          <input type="range" min={1} max={100} value={recovery} onChange={(e) => setRecovery(Number(e.target.value))} />
+        </label>
+        <button className="btn ghost" onClick={() => ctx.update((s) => simulateRecovery(s, recovery, ctx.today)) && ctx.toast(`Recovery set to ${recovery}% for today.`)}>
+          Set a test recovery
         </button>
         <button
           className="btn ghost"

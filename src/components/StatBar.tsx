@@ -2,16 +2,23 @@ import type { Ctx } from '../App';
 import { ICON } from '../art';
 import { populationCap } from '../engine/town';
 
-/** Gold, population and vampire counters. Each one opens the rule behind it. */
+/** Gold (and azurite once the Mine is built), population and vampire counters. Each one opens the rule behind it. */
 export default function StatBar({ ctx }: { ctx: Ctx }) {
   const t = ctx.game.town;
   const cap = populationCap(t);
+  const mine = t.buildings.some((b) => b.kind === 'mine');
   return (
-    <div className="statbar">
+    <div className={`statbar ${mine ? 'four' : ''}`}>
       <button className="stat" onClick={() => ctx.showRule('gold')} aria-label={`${t.gold} gold`}>
         <img src={ICON.coin} alt="" />
         <b>{t.gold}</b>
       </button>
+      {mine && (
+        <button className="stat azurite" onClick={() => ctx.showRule('azurite')} aria-label={`${t.azurite ?? 0} azurite`}>
+          <img src={ICON.azurite} alt="" />
+          <b>{t.azurite ?? 0}</b>
+        </button>
+      )}
       <button className="stat" onClick={() => ctx.showRule('cap')} aria-label={`Population ${t.population} of ${cap}`}>
         <img src="/art/man_1.webp" alt="" className="tall" />
         <b>

@@ -1,11 +1,11 @@
-import type { BuildingKind, Color, QuestType, SpecialKind } from './types';
+import type { BuildingKind, BuildKind, Color, QuestType, SpecialKind } from './types';
 
 /** All the numbers from the design doc in one place, so they are easy to tune later. */
 export const RULES = {
   startPopulation: 100,
   perDwellingCap: 50,
   /** Gold to build each kind of building. */
-  buildCosts: { library: 50, watchtower: 75, dwelling: 100, trainingyard: 125, apothecary: 125, temple: 150 } as Record<SpecialKind | 'dwelling', number>,
+  buildCosts: { library: 50, watchtower: 75, dwelling: 100, trainingyard: 125, apothecary: 125, temple: 150, mine: 250 } as Record<BuildKind, number>,
   /** You may own this many dwellings more than your population needs. */
   spareDwellings: 1,
   restoreCost: 40,
@@ -15,6 +15,8 @@ export const RULES = {
   overweightBmi: 25,
   /** Workouts needed for the Barracks strain quest. */
   strainWorkouts: 3,
+  /** WHOOP counts a recovery of 67% or more as green. */
+  greenRecovery: 67,
   /** Completed quests before the mayor starts handing out quests too. */
   mayorAfterQuests: 2,
   greenGrowth: 2,
@@ -41,11 +43,11 @@ export function colorFor(performance: number): Color {
   return 'red';
 }
 
-export function buildCost(kind: SpecialKind | 'dwelling'): number {
+export function buildCost(kind: BuildKind): number {
   return RULES.buildCosts[kind];
 }
 
-/** Gold for one workout: 1 per 2 minutes, rounded down. */
+/** Gold for one workout: 1 per 2 minutes, rounded down. Every day counts, Sunday included. */
 export function goldFor(minutes: number): number {
   return Math.floor(minutes / RULES.minutesPerGold);
 }
@@ -55,9 +57,10 @@ export const SPECIALS: SpecialKind[] = ['watchtower', 'temple', 'apothecary', 't
 export const BUILDING_INFO: Record<BuildingKind, { name: string; effect: string }> = {
   watchtower: { name: 'Watchtower', effect: '25% chance to halve vampire losses on a bad night. Offers weight-loss quests.' },
   temple: { name: 'Temple', effect: '50% chance a red night counts as amber for vampires. Offers holy-book quests.' },
-  apothecary: { name: 'Apothecary', effect: '+25 points to every green-night vampire removal chance. Offers clean-eating quests.' },
+  apothecary: { name: 'Apothecary', effect: '+25 points to every green-night vampire removal chance. Offers green-recovery quests.' },
   trainingyard: { name: 'Barracks', effect: '+20% gold on weekly quest rewards. Offers hard-training quests.' },
   library: { name: 'Library', effect: 'Unlocks codex pages on mechanics and lore. Offers reading quests.' },
+  mine: { name: 'Mine', effect: 'The old azurite mine. Never falls into disuse and survives a fall. Otho offers mine quests that pay azurite.' },
   dwelling: { name: 'Dwelling', effect: 'Room for 50 more villagers. You can build one more than your villagers need.' },
   dock: { name: 'Dock', effect: 'Where the settlers landed.' },
   townhall: { name: 'Town Hall', effect: 'The heart of the settlement.' },
@@ -65,7 +68,7 @@ export const BUILDING_INFO: Record<BuildingKind, { name: string; effect: string 
 };
 
 /** Where each quest comes from: the default board, or a special building. */
-export type QuestSource = 'default' | SpecialKind;
+export type QuestSource = 'default' | SpecialKind | 'mine';
 
 export interface QuestInfo {
   name: string;
@@ -87,12 +90,16 @@ export const QUESTS: Record<QuestType, QuestInfo> = {
   weight: { name: 'Lighter on your feet', source: 'watchtower', targets: [0.4, 0.7, 1.0], rewards: SPECIAL_REWARDS },
   /** Nights read before bed, Sunday to Saturday night. */
   reading: { name: 'Reading before bed', source: 'library', targets: [4, 5, 6], rewards: SPECIAL_REWARDS },
-  /** Days eaten clean, Sunday to Saturday. */
+  /** Retired: days eaten clean. Kept so quests in older saves still finish. */
   clean: { name: 'Eating clean', source: 'apothecary', targets: [4, 5, 6], rewards: SPECIAL_REWARDS },
+  /** Mornings with a green WHOOP recovery (67%+), Sunday to Saturday. */
+  recovery: { name: 'Green mornings', source: 'apothecary', targets: [4, 5, 6], rewards: SPECIAL_REWARDS },
   /** Days studying the holy books, Sunday to Saturday. */
   scripture: { name: 'The holy books', source: 'temple', targets: [4, 5, 6], rewards: SPECIAL_REWARDS },
   /** Minimum strain of each of 3 workouts. */
   strain: { name: 'Hard training', source: 'trainingyard', targets: [9.5, 11, 12.5], rewards: SPECIAL_REWARDS },
+  /** Two building quests at once. Target = mine level (1-3); reward is azurite, not gold. */
+  mine: { name: 'Mine quest', source: 'mine', targets: [1, 2, 3], rewards: [1, 2, 3] },
 };
 
 /** Kept for older code paths: same data as QUESTS. */
@@ -103,7 +110,7 @@ export const DEFAULT_QUESTS: QuestType[] = ['minutes', 'long', 'days'];
 export const BUILDING_QUEST: Record<SpecialKind, QuestType> = {
   watchtower: 'weight',
   library: 'reading',
-  apothecary: 'clean',
+  apothecary: 'recovery',
   temple: 'scripture',
   trainingyard: 'strain',
 };
@@ -133,6 +140,15 @@ export function questReward(type: QuestType, level: number): number {
   return r[Math.max(0, Math.min(level, questLevels(type) - 1, r.length - 1))];
 }
 
+/** Building quests a mine quest can combine. */
+export const MINE_PARTS: QuestType[] = ['reading', 'weight', 'strain', 'recovery', 'scripture'];
+
+/** Label for a whole offer or quest; mine quests list both parts. */
+export function offerLabel(q: { type: QuestType; level: number; parts?: QuestType[] }): string {
+  if (q.type === 'mine' && q.parts) return q.parts.map((p) => questLabel(p, questTarget(p, q.level))).join(' AND ');
+  return questLabel(q.type, questTarget(q.type, q.level));
+}
+
 export function questLabel(type: QuestType, target: number): string {
   switch (type) {
     case 'minutes':
@@ -140,13 +156,17 @@ export function questLabel(type: QuestType, target: number): string {
     case 'long':
       return `One workout of ${target}+ minutes`;
     case 'days':
-      return `Work out on ${target} of the 6 days (15+ min)`;
+      return `Work out on ${target} of the 7 days (15+ min)`;
     case 'weight':
       return `Lose ${target.toFixed(1)} lb this week`;
     case 'reading':
       return `Read before bed on ${target} of 7 nights`;
     case 'clean':
       return `Eat clean on ${target} of 7 days`;
+    case 'recovery':
+      return `Green WHOOP recovery (${RULES.greenRecovery}%+) on ${target} of 7 mornings`;
+    case 'mine':
+      return `Two building quests at mine level ${target}`;
     case 'scripture':
       return `Study the holy books on ${target} of 7 days`;
     case 'strain':

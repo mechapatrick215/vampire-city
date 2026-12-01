@@ -89,8 +89,7 @@ export interface Comment {
   kind: 'mood' | 'sunday' | NewsChange;
 }
 
-/** Chance that a comment is about Sunday rest, on Sundays. */
-export const SUNDAY_SHARE = 0.4;
+/** On Sundays every other comment is about rest (the 1st, 3rd, 5th ...); the others are ordinary. */
 /** Chance that a comment is building news, after the first one (the first is always news if there is any). */
 export const NEWS_SHARE = 0.35;
 
@@ -113,7 +112,7 @@ export function pickComment(book: CommentBook, speaker: Speaker, ctx: ChatContex
     const line = choose(book.news[n.change], n.kind);
     if (line) return { text: line, kind: n.change };
   }
-  if (dayOfWeek(ctx.today) === 0 && rng() < SUNDAY_SHARE) {
+  if (dayOfWeek(ctx.today) === 0 && ctx.count % 2 === 0) {
     const line = choose(book.sunday);
     if (line) return { text: line, kind: 'sunday' };
   }

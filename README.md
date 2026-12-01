@@ -27,7 +27,7 @@ You only do this once. After that, every change merged into `main` updates the a
    - Name `WHOOP_CLIENT_ID`, value: the Client ID from your WHOOP developer dashboard.
    - Name `WHOOP_CLIENT_SECRET`, value: the Client Secret from the same page.
 
-   In the WHOOP developer dashboard, the app must have at least the **read:sleep** and **read:workout** scopes ticked.
+   In the WHOOP developer dashboard, the app must have the **read:sleep**, **read:workout**, **read:recovery** and **read:body_measurement** scopes ticked.
 
    Paste these only into Vercel. Never into a chat, an email or a file in the repository.
 4. Click **Deploy**. When it finishes, Vercel shows your address, something like `https://vampire-city.vercel.app` (yours may have extra letters). Write it down.
@@ -67,9 +67,11 @@ After adding or replacing art in `art/source/`, run `pip install pillow numpy sc
 
 Ordinary villagers come from `vc_sprite_villagers2_sheet.png` (men) and `vc_sprite_femalevillagers_sheet.png` (women), shown half and half. Building villagers (priests, fighters, watchmen, scholars, herbalists) come from `art/source/vc_sprite_<type>_sheet.png`; until a sheet exists, tinted ordinary villagers stand in. Which villagers wear a role is decided in `src/engine/villagers.ts`.
 
-Questgivers' faces come from `art/source/vc_npc_<who>_portrait.png` (captain, mayor, watch, scholar, herbalist, priest, guard); until one exists, a villager from that building stands in. Their names are in `src/engine/givers.ts`.
+Questgivers' faces come from `art/source/vc_npc_<who>_portrait.png` (captain, mayor, watch, scholar, herbalist, priest, guard, otho); until one exists, a villager from that building stands in. Their names are in `src/engine/givers.ts`.
 
-Weight quests read your height and weight from WHOOP, which needs the `read:body_measurement` permission. If you connected WHOOP before this was added, disconnect and connect again in Settings.
+Weight quests read your height and weight from WHOOP, which needs the `read:body_measurement` permission. The Apothecary's green-mornings quest reads WHOOP recovery, which needs `read:recovery`. If you connected WHOOP before a permission was added, disconnect and connect again in Settings.
+
+The endgame: the morning after all five special buildings are in use at once, Otho the miner arrives and the Mine (`vc_bldg_mine_active.png`) joins the build menu. Mine quests pay azurite, shown with `vc_icon_azurite.png` next to gold. Questgiver pop-up texts are in `src/engine/intros.ts`.
 
 All tunable numbers are in `src/engine/rules.ts`. Dialogue is in `src/engine/dialogue.ts`; what villagers say on the Town screen is in `src/content/villager-comments.md` (plain text, edit it right on GitHub); codex pages and rule explanations are in `src/engine/codex.ts`.
 
