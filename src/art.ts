@@ -40,11 +40,12 @@ export function roleSprite(kind: SpecialKind, i: number): { src: string; standIn
   return { src: villagerSprite(i), standIn: true };
 }
 
-export function buildingArt(b: Building, town: Town): string {
+/** `shipAway`: the captain's ship is off fetching settlers, so the dock stands empty. */
+export function buildingArt(b: Building, town: Town, shipAway = false): string {
   const v = b.variant || 'a';
   switch (b.kind) {
     case 'dock':
-      return art('vc_bldg_dock_base');
+      return art(shipAway ? 'vc_bldg_dock_empty' : 'vc_bldg_dock_base');
     case 'townhall':
       return art('vc_bldg_townhall_base');
     case 'forestedge':

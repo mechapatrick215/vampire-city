@@ -19,6 +19,10 @@ export const RULES = {
   greenRecovery: 67,
   /** Completed quests before the mayor starts handing out quests too. */
   mayorAfterQuests: 2,
+  /** The mayor's recruiting drive: gold paid, settlers brought, days the ship is away. */
+  recruitCost: 100,
+  recruitCount: 10,
+  recruitDays: 7,
   greenGrowth: 2,
   greenThreshold: 85,
   amberThreshold: 70,

@@ -46,6 +46,14 @@ export const INTROS: Partial<Record<GiverId, { heading: string; lines: string[] 
       'I would ask one thing in return: time with the holy books. Study on enough days in a week and the Temple will reward you. I will post such quests from time to time.',
     ],
   },
+  mayor: {
+    heading: 'Mayor Voss takes office',
+    lines: [
+      'Good morning! The settlers have asked me to look after the town’s affairs, so the captain can get back to his ship. I am honoured, and I mean to keep this place growing.',
+      'From now on, Captain Hargrave and I take turns posting the town’s quests on the board.',
+      'And there is something new: we can now recruit more settlers. Open the build menu and pay 100 gold, and the captain will sail to the mainland and bring back 10 new villagers. The voyage takes a week. While he is away, I will give the morning report.',
+    ],
+  },
   otho: {
     heading: 'A stranger with a stone eye',
     lines: [

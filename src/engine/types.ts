@@ -96,6 +96,7 @@ export type RuleKey =
   | 'recovery'
   | 'mine'
   | 'azurite'
+  | 'recruit'
   | 'no-record';
 
 export interface RecapEvent {
@@ -121,6 +122,8 @@ export interface Recap {
   vampiresHidden: boolean;
   events: RecapEvent[];
   dialogue: string;
+  /** Who says the morning line: the captain, or the mayor while the ship is away. Missing: the captain. */
+  speaker?: GiverId;
   seen: boolean;
   debug?: boolean;
 }
@@ -237,10 +240,22 @@ export interface GameState {
   intros?: GiverIntro[];
   /** The day Otho arrived (the morning after the town was complete). Missing until then. */
   othoFrom?: string;
+  /** Settlers the mayor paid for: the ship is away until they arrive. Missing or null when no ship is out. */
+  recruit?: Recruit | null;
+}
+
+export interface Recruit {
+  paidOn: string;
+  /** The morning the ship comes back with the settlers. */
+  arrivesOn: string;
+  count: number;
 }
 
 export interface GiverIntro {
   giver: GiverId;
   showOn: string;
   seen: boolean;
+  /** Pop-ups that can happen more than once (the captain's ship coming back) carry their own words. */
+  heading?: string;
+  lines?: string[];
 }

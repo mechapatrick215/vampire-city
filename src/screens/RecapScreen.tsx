@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import type { Ctx } from '../App';
 import { art, ICON, moonFor } from '../art';
+import Portrait from '../components/Portrait';
+import { GIVERS } from '../engine/givers';
 import { prettyDate } from '../engine/time';
 import type { Recap, RuleKey } from '../engine/types';
 
@@ -74,9 +76,9 @@ function RecapCard({ recap, ctx, hero }: { recap: Recap; ctx: Ctx; hero?: boolea
       </ul>
 
       <div className="captain">
-        <img src={art('vc_npc_captain_portrait')} alt="Captain Hargrave" />
+        <Portrait id={recap.speaker ?? 'captain'} />
         <p>
-          <b>Captain Hargrave</b>
+          <b>{GIVERS[recap.speaker ?? 'captain'].name}</b>
           {recap.dialogue}
         </p>
       </div>

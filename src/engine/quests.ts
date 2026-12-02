@@ -10,6 +10,8 @@ export interface OfferContext {
   specials: QuestType[];
   /** The mayor hands out default quests too. */
   mayor: boolean;
+  /** Captain Hargrave's ship is away: the mayor posts all the default quests. */
+  captainAway?: boolean;
   /** Once the Mine is built: the building quests a mine quest may combine. Fewer than 2 = no mine quest. */
   mine?: QuestType[];
 }
@@ -39,7 +41,8 @@ export function makeOffers(weekStart: string, unlocked: QuestBoard['unlocked'], 
   const defaults = [...DEFAULT_QUESTS];
   const pickDefault = (): QuestOffer => {
     const type = defaults.splice(Math.floor(rng() * defaults.length), 1)[0];
-    return { type, level: unlockedLevel({ unlocked }, type), giver: ctx.mayor && rng() < 0.5 ? 'mayor' : 'captain' };
+    const giver = ctx.mayor && rng() < 0.5 ? 'mayor' : 'captain';
+    return { type, level: unlockedLevel({ unlocked }, type), giver: ctx.captainAway ? 'mayor' : giver };
   };
   const offers: QuestOffer[] = [pickDefault()];
   const mine = (ctx.mine?.length ?? 0) >= 2;

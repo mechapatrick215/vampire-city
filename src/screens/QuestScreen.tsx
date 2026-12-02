@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { Ctx } from '../App';
 import { ICON } from '../art';
 import Portrait from '../components/Portrait';
-import { doAbandon, doPickQuest, doReroll, questData, specialQuestOpen } from '../engine/game';
+import { doAbandon, doPickQuest, doReroll, questData, specialQuestOpen, standIn } from '../engine/game';
 import { GIVERS, giverOf } from '../engine/givers';
 import { canChoose, habitDays, questProgress, review, unlockedLevel, weekWorkouts } from '../engine/quests';
 import { isHabit, KG_TO_LB, offerLabel, questLevels, questReward, QUESTS, RULES } from '../engine/rules';
@@ -23,7 +23,7 @@ function OfferCard({ ctx, offer, index }: { ctx: Ctx; offer: QuestOffer; index: 
   const choose = canChoose(board, ctx.today);
   const open = specialQuestOpen(ctx.game, offer.type);
   const bonus = hasActive(ctx.game.town, 'trainingyard');
-  const giver = giverOf(offer);
+  const giver = standIn(ctx.game, ctx.today, giverOf(offer));
   return (
     <li className={`card offer ${isActive ? 'chosen' : ''} ${open.ok ? '' : 'closed'}`}>
       <div className="giver">
@@ -219,11 +219,11 @@ export default function QuestScreen({ ctx }: { ctx: Ctx }) {
       {q && !upcoming && (
         <section className="panel active-quest">
           <div className="aq-head">
-            <Portrait id={giverOf(q)} />
+            <Portrait id={standIn(ctx.game, ctx.today, giverOf(q))} />
             <div>
               <h2>{QUESTS[q.type].name}</h2>
               <p className="muted">
-                {GIVERS[giverOf(q)].name} · {offerLabel(q)} · reward {q.reward} {q.type === 'mine' ? 'azurite' : 'gold'}{q.auto ? ' · started automatically' : ''}
+                {GIVERS[standIn(ctx.game, ctx.today, giverOf(q))].name} · {offerLabel(q)} · reward {q.reward} {q.type === 'mine' ? 'azurite' : 'gold'}{q.auto ? ' · started automatically' : ''}
               </p>
             </div>
           </div>
@@ -265,7 +265,7 @@ export default function QuestScreen({ ctx }: { ctx: Ctx }) {
           <h2 className="subtitle">Midweek review</h2>
           {(() => {
             const r = review(q, data, ctx.today);
-            const g = giverOf(q);
+            const g = standIn(ctx.game, ctx.today, giverOf(q));
             return (
               <div className="captain">
                 <Portrait id={g} />

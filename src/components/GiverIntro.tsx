@@ -1,14 +1,18 @@
 import type { Ctx } from '../App';
-import { doDismissIntro, introDue } from '../engine/game';
+import { doDismissIntro, nextIntro } from '../engine/game';
 import { GIVERS } from '../engine/givers';
 import { INTROS } from '../engine/intros';
 import Portrait from './Portrait';
 
-/** A new questgiver introduces themselves, once: the morning after their building is first built (or Otho, when the town is complete). */
+/**
+ * A questgiver pop-up on the Town screen: a new questgiver introducing themselves, once (the morning after their building
+ * is first built, the mayor when she takes office, Otho when the town is complete), or the captain back with new settlers.
+ */
 export default function GiverIntro({ ctx }: { ctx: Ctx }) {
-  const giver = introDue(ctx.game, ctx.today);
-  if (!giver) return null;
-  const text = INTROS[giver];
+  const intro = nextIntro(ctx.game, ctx.today);
+  if (!intro) return null;
+  const giver = intro.giver;
+  const text = intro.lines ? { heading: intro.heading ?? '', lines: intro.lines } : INTROS[giver];
   const close = () => ctx.update((g) => doDismissIntro(g, giver));
   if (!text) {
     close();

@@ -19,8 +19,8 @@ import {
 } from './quests';
 import { BUILDING_INFO, BUILDING_QUEST, bmi, goldFor, MINE_PARTS, QUESTS, RULES, SPECIALS } from './rules';
 import { addDays, dayOfWeek, localDate, questWeekFor } from './time';
-import { build, hasActive, newTown, restore } from './town';
-import type { BodyRecord, BuildKind, GameState, GiverId, NightLog, QuestOffer, QuestType, Recap, RecapEvent, SleepRecord, SpecialKind, WorkoutRecord } from './types';
+import { build, hasActive, newTown, populationCap, restore } from './town';
+import type { BodyRecord, BuildKind, GameState, GiverId, GiverIntro, NightLog, QuestOffer, QuestType, Recap, RecapEvent, SleepRecord, SpecialKind, WorkoutRecord } from './types';
 
 const KEEP_SNAPSHOTS = 10;
 const KEEP_RECAPS = 120;
@@ -34,6 +34,18 @@ const MILESTONE_PAGES: Record<string, string[]> = {
   'quest-complete': ['lore-quest'],
   library: ['mech-nights', 'mech-buildings', 'mech-quests', 'lore-ruins'],
 };
+
+/** Townsfolk pages open once their questgiver is in town: a building's giver when it is first built (even if it is now disused or a ruin). */
+function unlockFolk(state: GameState, today: string): string[] {
+  const kinds = new Set(state.town.buildings.map((b) => b.kind));
+  const pages: string[] = [];
+  for (const k of SPECIALS) if (kinds.has(k)) pages.push(`folk-${giverForBuilding(k)}`);
+  if (kinds.has('mine')) pages.push('folk-otho');
+  if (mayorHere(state, today)) pages.push('folk-mayor');
+  const added = pages.filter((p) => !state.codex.includes(p));
+  state.codex.push(...added);
+  return added;
+}
 
 function unlock(state: GameState, milestone: string): string[] {
   const added = (MILESTONE_PAGES[milestone] || []).filter((p) => !state.codex.includes(p));
@@ -145,7 +157,7 @@ function partUsable(state: GameState, type: QuestType): { ok: boolean; reason?: 
 export function offerContext(state: GameState, today: string): OfferContext {
   const specials = SPECIALS.map((k) => BUILDING_QUEST[k]).filter((t) => specialQuestOpen(state, t).ok);
   const mine = hasMine(state) ? MINE_PARTS.filter((t) => partUsable(state, t).ok) : undefined;
-  return { specials, mayor: Boolean(state.board.mayorFrom && today >= state.board.mayorFrom), mine };
+  return { specials, mayor: mayorHere(state, today), mine, captainAway: shipAway(state, today) };
 }
 
 export function hasMine(state: Pick<GameState, 'town'>): boolean {
@@ -208,6 +220,7 @@ function nightToRecap(state: GameState, sleep: SleepRecord, today: string, seedK
     vampiresHidden: !state.town.vampiresRevealed && !result.fell,
     events,
     dialogue: say(state, topic, seedKey),
+    speaker: shipAway(state, date) ? 'mayor' : 'captain',
     seen: false,
     debug: sleep.debug,
   };
@@ -236,6 +249,10 @@ function rollWeek(state: GameState, today: string): void {
   if (!state.board.unlocked) state.board.unlocked = {};
   migrateWeek(state);
   checkOtho(state, today);
+  checkMayor(state, today);
+  checkRecruit(state, today);
+  const folk = unlockFolk(state, today);
+  if (folk.length) state.pending.events.push({ text: `New codex page${folk.length > 1 ? 's' : ''} in Townsfolk.`, tone: 'info' });
   if (waitingForSaturday(state, today)) return;
   const r = refreshBoard(state.board, today, questData(state), hasActive(state.town, 'trainingyard'), offerContext(state, today));
   state.board = r.board;
@@ -260,6 +277,7 @@ function rollWeek(state: GameState, today: string): void {
       const done = state.board.history.filter((h) => h.outcome === 'complete').length;
       if (!state.board.mayorFrom && done >= RULES.mayorAfterQuests) {
         state.board.mayorFrom = addDays(today, 1);
+        queueIntro(state, 'mayor', state.board.mayorFrom);
         state.pending.events.push({
           text: `${GIVERS.mayor.name} has taken office. From now on she and ${GIVERS.captain.name} take turns posting the town's quests.`,
           rule: 'quests',
@@ -348,14 +366,93 @@ function queueIntro(state: GameState, giver: GiverId, showOn: string): void {
 
 /** The questgiver pop-up to show today, if any. */
 export function introDue(state: GameState, today: string): GiverId | null {
-  return state.intros?.find((i) => !i.seen && i.showOn <= today)?.giver ?? null;
+  return nextIntro(state, today)?.giver ?? null;
+}
+
+/** The whole pop-up due today, including its own words when it carries them (the captain's return). */
+export function nextIntro(state: GameState, today: string): GiverIntro | null {
+  return state.intros?.find((i) => !i.seen && i.showOn <= today) ?? null;
 }
 
 export function doDismissIntro(prev: GameState, giver: GiverId): GameState {
   const state = clone(prev);
-  const i = state.intros?.find((x) => x.giver === giver);
+  const i = state.intros?.find((x) => x.giver === giver && !x.seen) ?? state.intros?.find((x) => x.giver === giver);
   if (i) i.seen = true;
   return state;
+}
+
+// ---------- the mayor and recruiting settlers ----------
+
+/** Has the mayor taken office? */
+export function mayorHere(state: GameState, today: string): boolean {
+  return Boolean(state.board.mayorFrom && today >= state.board.mayorFrom);
+}
+
+/** The mayor introduces herself once. Saves from before her pop-up get it the next time the app opens. */
+function checkMayor(state: GameState, today: string): void {
+  if (!mayorHere(state, today)) return;
+  ensureIntros(state);
+  queueIntro(state, 'mayor', state.board.mayorFrom!);
+}
+
+/** Is Captain Hargrave's ship away fetching settlers on this day? */
+export function shipAway(state: Pick<GameState, 'recruit'>, day: string): boolean {
+  return Boolean(state.recruit && day < state.recruit.arrivesOn);
+}
+
+/** While the ship is away, the mayor stands in for the captain wherever he would appear. */
+export function standIn(state: Pick<GameState, 'recruit'>, day: string, giver: GiverId): GiverId {
+  return giver === 'captain' && shipAway(state, day) ? 'mayor' : giver;
+}
+
+/** Days until the ship comes back (0 once it has). */
+export function daysUntilSettlers(state: GameState, today: string): number {
+  if (!state.recruit) return 0;
+  return Math.max(0, Math.round((Date.parse(state.recruit.arrivesOn) - Date.parse(today)) / 86400_000));
+}
+
+export function canRecruit(state: GameState, today: string): { ok: boolean; reason?: string; noGold?: boolean } {
+  if (!mayorHere(state, today)) return { ok: false, reason: 'The mayor has not taken office yet.' };
+  if (state.recruit) return { ok: false, reason: 'The ship is already away fetching settlers.' };
+  const room = populationCap(state.town) - state.town.population;
+  if (room < RULES.recruitCount) return { ok: false, reason: `No room for ${RULES.recruitCount} more. Build a dwelling first.` };
+  if (state.town.gold < RULES.recruitCost) return { ok: false, reason: `Needs ${RULES.recruitCost} gold.`, noGold: true };
+  return { ok: true };
+}
+
+/** Pay the mayor to send the ship for settlers. They arrive on the morning a week from today. */
+export function doRecruit(prev: GameState, today: string): GameState {
+  const check = canRecruit(prev, today);
+  if (!check.ok) throw new Error(check.reason);
+  const state = clone(prev);
+  state.town.gold -= RULES.recruitCost;
+  state.recruit = { paidOn: today, arrivesOn: addDays(today, RULES.recruitDays), count: RULES.recruitCount };
+  return state;
+}
+
+/** The ship comes back: settlers move in, as many as the dwellings hold, and the captain announces them. */
+function checkRecruit(state: GameState, today: string): void {
+  const r = state.recruit;
+  if (!r || today < r.arrivesOn) return;
+  const joined = Math.max(0, Math.min(r.count, populationCap(state.town) - state.town.population));
+  state.town.population += joined;
+  state.recruit = null;
+  state.pending.events.push(
+    joined > 0
+      ? { text: `The ship is back: ${joined} new settlers joined the town.`, rule: 'recruit', tone: 'good' }
+      : { text: 'The ship is back, but the dwellings were full and the settlers sailed on.', rule: 'recruit', tone: 'warn' },
+  );
+  const left = r.count - joined;
+  const lines =
+    joined > 0
+      ? [
+          `Land ho! I'm back from the mainland, and I've brought ${joined} new settlers to grow the community.`,
+          'They heard about the town that keeps the vampires at bay, and they mean to sleep soundly here. Look after them and they will look after the town.',
+        ]
+      : ["I'm back from the mainland, but there wasn't a bed left in town for the settlers I brought, so they sailed on with the tide."];
+  if (joined > 0 && left > 0) lines.push(`${left} more had to stay aboard: the dwellings are full. Build another and the next voyage will fill it.`);
+  else lines.push('Whenever the town wants more hands, ask the mayor and I will sail again.');
+  ensureIntros(state).push({ giver: 'captain', showOn: today, seen: false, heading: 'New settlers have arrived', lines });
 }
 
 /** Otho arrives the morning after all five special buildings first stand active together. */
@@ -382,6 +479,7 @@ export function doBuild(prev: GameState, kind: BuildKind, today?: string): GameS
     checkOtho(state, today);
   }
   if (kind === 'library') unlock(state, 'library');
+  if (today) unlockFolk(state, today);
   return state;
 }
 
