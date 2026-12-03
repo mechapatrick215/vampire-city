@@ -5,6 +5,7 @@ import GiverIntro from '../components/GiverIntro';
 import StatBar from '../components/StatBar';
 import VillagerChatter from '../components/VillagerChatter';
 import { newsFor } from '../engine/chatter';
+import { daysUntilSettlers, shipAway } from '../engine/game';
 import { BUILDING_INFO } from '../engine/rules';
 import { makeRng } from '../engine/rng';
 import type { Building } from '../engine/types';
@@ -59,6 +60,7 @@ function isNight(now: Date) {
 
 export default function TownScreen({ ctx }: { ctx: Ctx }) {
   const t = ctx.game.town;
+  const away = shipAway(ctx.game, ctx.today);
   const [picked, setPicked] = useState<Building | null>(null);
   const [night, setNight] = useState(() => isNight(ctx.now));
   const mapRef = useRef<HTMLDivElement>(null);
@@ -106,7 +108,7 @@ export default function TownScreen({ ctx }: { ctx: Ctx }) {
               onClick={() => setPicked(b)}
               aria-label={`${BUILDING_INFO[b.kind].name}${b.status !== 'active' ? ` (${b.status})` : ''}`}
             >
-              <img src={buildingArt(b, t)} alt="" draggable={false} />
+              <img src={buildingArt(b, t, away)} alt="" draggable={false} />
             </button>
           );
         })}
@@ -156,13 +158,18 @@ export default function TownScreen({ ctx }: { ctx: Ctx }) {
 
       {picked && (
         <div className="panel picked">
-          <img src={buildingArt(picked, t)} alt="" />
+          <img src={buildingArt(picked, t, away)} alt="" />
           <div>
             <h3>
               {BUILDING_INFO[picked.kind].name}
               {picked.status !== 'active' && <span className={`tag ${picked.status}`}>{picked.status}</span>}
             </h3>
             <p className="muted">{BUILDING_INFO[picked.kind].effect}</p>
+            {picked.kind === 'dock' && away && (
+              <p className="small">
+                The ship is away fetching settlers. Back in {daysUntilSettlers(ctx.game, ctx.today)} day{daysUntilSettlers(ctx.game, ctx.today) === 1 ? '' : 's'}.
+              </p>
+            )}
             {picked.status !== 'active' && (
               <button className="btn small" onClick={() => ctx.setTab('build')}>
                 Restore in the build menu

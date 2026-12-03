@@ -1368,3 +1368,29 @@ textarea {
   margin: 8px 0 2px;
   font-size: 13px;
 }
+
+/* Townsfolk codex pages: the questgiver's portrait floats beside the first paragraph. */
+.codex .codex-portrait {
+  float: left;
+  width: 72px;
+  height: 72px;
+  margin: 4px 12px 6px 0;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+}
+
+.codex details::after {
+  content: '';
+  display: block;
+  clear: both;
+}
+
+/* The recruiting countdown on the build screen. */
+.card.recruit .portrait {
+  border-radius: 8px;
+}
+
+.countdown {
+  color: var(--gold);
+  font-weight: 600;
+}

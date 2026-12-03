@@ -1,4 +1,4 @@
-import type { RuleKey } from './types';
+import type { GiverId, RuleKey } from './types';
 
 /** Short rule explanations shown when you tap a number in the morning recap. */
 export const RULE_TEXT: Record<RuleKey, { title: string; body: string }> = {
@@ -61,13 +61,19 @@ export const RULE_TEXT: Record<RuleKey, { title: string; body: string }> = {
     title: 'Weekly quests',
     body: 'One quest runs each week, paid out on Sunday. Reach 50% for a third of the reward, 100% for all of it. Swap freely until Wednesday. Captain Hargrave posts the default quests (workout minutes, long sessions, workout days: 20, 30, 40 gold and up). Each special building in use adds its own quests (25, 40, 55 gold): weight loss from the Watchtower while your BMI is 25 or more, reading from the Library, green WHOOP recovery from the Apothecary, the holy books from the Temple, and hard training from the Barracks. With two or more, you get three offers; once the Mine is built, one of them is always a mine quest. The week runs Sunday to Saturday. For reading and holy-book quests the app asks each morning whether you did it the day before; a day you don\'t answer counts as no.',
   },
+  recruit: {
+    title: 'Recruiting settlers',
+    body: 'Once Mayor Voss has taken office, the build menu offers a recruiting voyage: 100 gold for 10 settlers. Captain Hargrave sails the next day and comes back 7 days after you pay. Only one voyage at a time, and only if the dwellings have room for 10 more when you pay. If the town is fuller when the ship returns, the settlers who don\'t fit stay aboard. While the ship is away, the mayor gives the morning report and posts the captain\'s quests.',
+  },
   'no-record': { title: 'No sleep record', body: 'A night WHOOP did not record is a non-event. Nothing happens, and streaks are neither broken nor extended.' },
 };
 
 export interface CodexPage {
   id: string;
   title: string;
-  kind: 'mechanics' | 'lore';
+  kind: 'mechanics' | 'lore' | 'townsfolk';
+  /** Townsfolk pages: whose portrait heads the page. */
+  giver?: GiverId;
   /** How it unlocks, shown while locked. */
   hint: string;
   body: string[];
@@ -171,5 +177,83 @@ export const CODEX: CodexPage[] = [
     kind: 'lore',
     hint: 'Complete a weekly quest.',
     body: ['The captain pays every promise in full. It is the only way he knows to keep a crew.'],
+  },
+  // ---------- Townsfolk: one page per questgiver. A fragment of lore, then what their quests do for you in real life. ----------
+  {
+    id: 'folk-watch',
+    title: 'Captain Parnassus',
+    kind: 'townsfolk',
+    giver: 'watch',
+    hint: 'Build the Watchtower.',
+    body: [
+      'Parnassus kept the lighthouse on a rock three days north, until the night its keepers fell asleep at their posts and did not wake. He swam ashore with nothing but his spyglass and a habit of counting the hours. He still climbs the tower stairs twice a night, and says a heavy man is a slow man on a ladder.',
+      'His quests ask you to bring your weight down, a little each week. Carrying less weight eases the load on your knees and back, tends to lower blood pressure and blood sugar, and often means deeper, quieter sleep, with less snoring and fewer broken nights. Slow, steady losses are the ones that last.',
+    ],
+  },
+  {
+    id: 'folk-scholar',
+    title: 'Master Edric Quill',
+    kind: 'townsfolk',
+    giver: 'scholar',
+    hint: 'Build the Library.',
+    body: [
+      'Quill arrived with two trunks: one of clothes and one of books, and only one of them made it up the beach dry. He has never said which. He is copying the ruined library’s warnings into fresh ledgers, one careful page a night, so the town will never have to learn them twice.',
+      'His quests ask for a few pages before bed. Reading on paper is a calm way to step away from screens and their light, which helps the body get ready for sleep. A regular wind-down habit makes it easier to fall asleep, eases the day’s stress, and keeps the mind curious and sharp.',
+    ],
+  },
+  {
+    id: 'folk-herbalist',
+    title: 'Wren Thistlewood',
+    kind: 'townsfolk',
+    giver: 'herbalist',
+    hint: 'Build the Apothecary.',
+    body: [
+      'Wren grew up in the ruined town’s old herb garden, the only thing there that never stopped growing. She can tell how a person slept by the colour of their cheeks, and she is rarely wrong. Her sage bundles hang over every door in town, and she swears the vampires can smell a rested house.',
+      'Her quests ask for green mornings: a WHOOP recovery of 67% or more. Recovery reads your heart rate variability and resting heart rate, so a green morning means your body has bounced back and is ready for strain. Earning them steadily comes from good sleep, enough water, less late alcohol and real rest days, and it shows up as better mood, focus and resistance to illness.',
+    ],
+  },
+  {
+    id: 'folk-priest',
+    title: 'Father Anselm',
+    kind: 'townsfolk',
+    giver: 'priest',
+    hint: 'Build the Temple.',
+    body: [
+      'Anselm found the old temple bell half-buried in the riverbank, cast from the last coins of the town that came before. He rang it once to test it and every dog in the valley went quiet. He keeps the night vigil when the moon turns red and does not complain about it, though everyone can see he is tired.',
+      'His quests ask for time with the holy books. A quiet daily practice of reading and reflection gives the day a calm anchor, helps put worries in proportion and builds a sense of meaning. Studies of regular reflection and prayer link them to lower stress and better sleep, and to the comfort of belonging to something larger.',
+    ],
+  },
+  {
+    id: 'folk-guard',
+    title: 'Captain Bram Ostrander',
+    kind: 'townsfolk',
+    giver: 'guard',
+    hint: 'Build the Barracks.',
+    body: [
+      'Ostrander served under three kings and outlived all of them, which he puts down to running up hills. He trains the town guard at dawn, in all weather, and runs every drill alongside them. Ask about the scar across his jaw and he will say it was a fish. Nobody believes him.',
+      'His quests ask for hard workouts, high WHOOP strain. Pushing your heart hard a few times a week is one of the best ways to raise your cardio fitness, which is among the strongest signs of a long and healthy life. It builds strength and stamina, sharpens mood and helps you sleep deeply. Pair it with rest days so your body can rebuild.',
+    ],
+  },
+  {
+    id: 'folk-mayor',
+    title: 'Mayor Mara Voss',
+    kind: 'townsfolk',
+    giver: 'mayor',
+    hint: 'Complete two weekly quests.',
+    body: [
+      'Mara Voss kept the ship’s accounts on the crossing and was the only passenger who never got seasick. When the town grew too large for the captain to run from the dock, the settlers chose her without a vote. She knows every family by name, and how much they owe the town chest.',
+      'Her quests are the everyday ones: workout minutes, long sessions and days of exercise. Regular movement, around 150 minutes a week, protects the heart, steadies weight and blood sugar, lifts mood and deepens sleep. She is also the one who brings in new settlers, a reminder that people around you matter: friendship and a sense of community are strongly linked to health and long life.',
+    ],
+  },
+  {
+    id: 'folk-otho',
+    title: 'Otho the Miner',
+    kind: 'townsfolk',
+    giver: 'otho',
+    hint: 'Build the Mine.',
+    body: [
+      'Otho has followed rumours of azurite across three deserts and two seas. His stone eye came from the first mine he ever worked, and he says it sees blue in the dark. He hums while he digs, and the tunnels seem to hum back.',
+      'His quests join two habits in one week. Doing two good things side by side, such as reading after a hard workout, teaches habits to lean on each other, so each one becomes easier to keep. Small routines kept up for months add up: better sleep, steadier energy and a body and mind that carry you further.',
+    ],
   },
 ];
