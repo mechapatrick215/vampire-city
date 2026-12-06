@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { Ctx } from '../App';
-import { whoopLogout } from '../api';
+import { isStandalone, whoopLogout } from '../api';
+import { BUILD_ID } from '../version';
 import { replayNight, simulateBody, simulateNight, simulateRecovery, simulateWorkout } from '../engine/game';
 import { bmi, colorFor, KG_TO_LB } from '../engine/rules';
 import { prettyDate } from '../engine/time';
@@ -119,7 +120,10 @@ export default function SettingsScreen({ ctx }: { ctx: Ctx }) {
 
       <section className="panel">
         <h2 className="subtitle">Your save</h2>
-        <p className="muted small">The town is saved on this phone. Export a backup now and then.</p>
+        <p className="muted small">
+          The town is saved on this phone, in {isStandalone() ? 'the home-screen app' : 'this browser'}. The home-screen app and the browser each keep
+          their own town; to move it, Export here and Import in the other. Export a backup now and then.
+        </p>
         <div className="row">
           <button className="btn ghost" onClick={exportSave}>
             Export backup
@@ -130,6 +134,8 @@ export default function SettingsScreen({ ctx }: { ctx: Ctx }) {
           </label>
         </div>
       </section>
+
+      <p className="muted small center">Version {BUILD_ID.slice(0, 7)}</p>
 
       <section className="panel debug">
         <h2 className="subtitle">Test tools</h2>

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { applySync, checkinDue, doBuild, doCheckin, doPickQuest, newGame, offerContext, simulateBody, tick } from './game';
 import { giverOf } from './givers';
 import { makeOffers, questProgress } from './quests';
-import { goldFor, KG_TO_LB } from './rules';
+import { goldFor, KG_TO_LB, QUESTS } from './rules';
 import type { GameState, QuestType, SpecialKind, WorkoutRecord } from './types';
 
 // 2026-11-22 is a Sunday; the quest week runs Sunday 22nd to Saturday 28th, settled Sunday 29th.
@@ -171,5 +171,23 @@ describe('the mayor', () => {
       givers.add(makeOffers(`2027-02-${String(w + 1).padStart(2, '0')}`, {}, ctx)[0].giver!);
     }
     expect(givers).toEqual(new Set(['captain', 'mayor']));
+  });
+});
+
+describe('swapping quests midweek', () => {
+  it('drops the first quest: only the new one is tracked, reported and paid', () => {
+    let g = game(['trainingyard']);
+    g = tick(g, SUN);
+    const [first, second] = g.board.offers;
+    g = doPickQuest(g, first, SUN);
+    const WED = '2026-11-25';
+    g = tick(g, WED);
+    g = doPickQuest(g, second, WED);
+    expect(g.board.active?.type).toBe(second.type);
+    g = tick(g, NEXT_SUN);
+    expect(g.board.history.map((h) => h.type)).toEqual([second.type]);
+    const text = g.pending.events.map((e) => e.text).join(' ');
+    expect(text).toContain(QUESTS[second.type].name);
+    expect(text).not.toContain(QUESTS[first.type].name);
   });
 });
