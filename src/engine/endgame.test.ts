@@ -29,7 +29,7 @@ const ALL: SpecialKind[] = ['library', 'watchtower', 'trainingyard', 'apothecary
 
 function game(buildings: SpecialKind[] = [], gold = 2000, today = '2026-11-21'): GameState {
   let g = newGame(new Date('2026-11-21T12:00:00Z'), '2026-11-21');
-  g = { ...g, town: { ...g.town, gold, population: 140 } };
+  g = { ...g, town: { ...g.town, gold, population: 200 } };
   for (const k of buildings) g = doBuild(g, k, today);
   return g;
 }

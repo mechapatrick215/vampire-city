@@ -6,6 +6,8 @@ export const RULES = {
   perDwellingCap: 50,
   /** Gold to build each kind of building. */
   buildCosts: { library: 50, watchtower: 75, dwelling: 100, trainingyard: 125, apothecary: 125, temple: 150, mine: 250 } as Record<BuildKind, number>,
+  /** Villagers needed before each new building can be raised. Missing kinds have no minimum. Restoring is never gated. */
+  minPopulation: { trainingyard: 125, apothecary: 125, temple: 150, mine: 200 } as Partial<Record<BuildKind, number>>,
   /** You may own this many dwellings more than your population needs. */
   spareDwellings: 1,
   restoreCost: 40,
@@ -32,7 +34,10 @@ export const RULES = {
   watchtowerChance: 0.25,
   templeChance: 0.5,
   apothecaryBonus: 0.25,
+  /** Barracks bonus on default quest gold. */
   trainingYardBonus: 0.2,
+  /** Barracks bonus on special building quest gold. */
+  trainingYardSpecialBonus: 0.5,
   rerollCost: 10,
   partialAt: 0.5,
   partialPays: 0.33,
@@ -51,6 +56,11 @@ export function buildCost(kind: BuildKind): number {
   return RULES.buildCosts[kind];
 }
 
+/** Villagers needed before a new building of this kind can be raised (0: none). */
+export function minPopulation(kind: BuildKind): number {
+  return RULES.minPopulation[kind] ?? 0;
+}
+
 /** Gold for one workout: 1 per 2 minutes, rounded down. Every day counts, Sunday included. */
 export function goldFor(minutes: number): number {
   return Math.floor(minutes / RULES.minutesPerGold);
@@ -62,7 +72,7 @@ export const BUILDING_INFO: Record<BuildingKind, { name: string; effect: string 
   watchtower: { name: 'Watchtower', effect: '25% chance to halve vampire losses on a bad night. Offers weight-loss quests.' },
   temple: { name: 'Temple', effect: '50% chance a red night counts as amber for vampires. Offers holy-book quests.' },
   apothecary: { name: 'Apothecary', effect: '+25 points to every green-night vampire removal chance. Offers green-recovery quests.' },
-  trainingyard: { name: 'Barracks', effect: '+20% gold on weekly quest rewards. Offers hard-training quests.' },
+  trainingyard: { name: 'Barracks', effect: '+50% gold on special building quests and +20% on default quests. Offers hard-training quests.' },
   library: { name: 'Library', effect: 'Unlocks codex pages on mechanics and lore. Offers reading quests.' },
   mine: { name: 'Mine', effect: 'The old azurite mine. Never falls into disuse and survives a fall. Otho offers mine quests that pay azurite.' },
   dwelling: { name: 'Dwelling', effect: 'Room for 50 more villagers. You can build one more than your villagers need.' },
@@ -142,6 +152,23 @@ export function questTarget(type: QuestType, level: number): number {
 export function questReward(type: QuestType, level: number): number {
   const r = QUESTS[type].rewards;
   return r[Math.max(0, Math.min(level, questLevels(type) - 1, r.length - 1))];
+}
+
+/** True for quests a special building hands out (not default quests, not mine quests). */
+export function isSpecialQuest(type: QuestType): boolean {
+  const s = QUESTS[type].source;
+  return s !== 'default' && s !== 'mine';
+}
+
+/** The Barracks bonus share for a quest type: more for special building quests, none for mine quests (azurite). */
+export function barracksBonus(type: QuestType): number {
+  if (type === 'mine') return 0;
+  return isSpecialQuest(type) ? RULES.trainingYardSpecialBonus : RULES.trainingYardBonus;
+}
+
+/** Gold with the Barracks bonus applied, when the Barracks is active. */
+export function withBarracks(gold: number, type: QuestType, barracks: boolean): number {
+  return barracks ? Math.round(gold * (1 + barracksBonus(type))) : gold;
 }
 
 /** Building quests a mine quest can combine. */

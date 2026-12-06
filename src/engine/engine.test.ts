@@ -132,7 +132,7 @@ describe('the fall', () => {
   });
 
   it('ruins restore for 40 gold', () => {
-    let t = fallTown(build({ ...newTown(), gold: 150 }, 'temple', 'tp'));
+    let t = fallTown(build({ ...newTown(), gold: 150, population: 150 }, 'temple', 'tp'));
     t = { ...t, gold: 40 };
     t = restore(t, 'tp');
     expect(t.gold).toBe(0);
@@ -169,7 +169,7 @@ describe('disuse', () => {
 
 describe('building', () => {
   it('prices each building, one of each special, dwellings add 50 cap', () => {
-    let t: Town = { ...newTown(), gold: 1000, population: 120 };
+    let t: Town = { ...newTown(), gold: 1000, population: 150 };
     t = build(t, 'dwelling', 'd4');
     expect(populationCap(t)).toBe(200);
     expect(t.gold).toBe(900);
@@ -196,6 +196,27 @@ describe('building', () => {
     expect(canBuild(t, 'dwelling').ok).toBe(true);
     expect(canBuild({ ...newTown(), gold: 99, population: 120 }, 'dwelling').noGold).toBe(true);
   });
+
+  it('needs enough villagers for the bigger buildings', () => {
+    const at = (population: number): Town => ({ ...newTown(), gold: 1000, population });
+    expect(canBuild(at(100), 'library').ok).toBe(true);
+    expect(canBuild(at(100), 'watchtower').ok).toBe(true);
+    for (const [k, need] of [['trainingyard', 125], ['apothecary', 125], ['temple', 150], ['mine', 200]] as const) {
+      const short = canBuild(at(need - 1), k);
+      expect(short.ok).toBe(false);
+      expect(short.noGold).toBeUndefined();
+      expect(short.reason).toContain(`${need} villagers`);
+      expect(canBuild(at(need), k).ok).toBe(true);
+    }
+  });
+
+  it('lets a ruin be restored below the population gate', () => {
+    let t: Town = { ...newTown(), gold: 1000, population: 150 };
+    t = build(t, 'temple', 'tp');
+    t = { ...fallTown(t), gold: 100 };
+    expect(t.population).toBeLessThan(150);
+    expect(restore(t, 'tp').buildings.find((b) => b.id === 'tp')?.status).toBe('active');
+  });
 });
 
 describe('quests', () => {
@@ -206,11 +227,19 @@ describe('quests', () => {
     for (const t of ['weight', 'reading', 'clean', 'scripture', 'strain'] as const) expect([0, 1, 2].map((l) => questReward(t, l))).toEqual([25, 40, 55]);
   });
 
-  it('pay a third at 50% and in full at 100%, +20% with a Training Yard', () => {
+  it('pay a third at 50% and in full at 100%, +20% with a Barracks', () => {
     expect(payout(60, 0.49, false)).toBe(0);
     expect(payout(60, 0.5, false)).toBe(20);
     expect(payout(60, 1, false)).toBe(60);
     expect(payout(60, 1, true)).toBe(72);
+  });
+
+  it('give special building quests +50% with a Barracks', () => {
+    expect([25, 40, 55].map((r) => payout(r, 1, true, 'reading'))).toEqual([38, 60, 83]);
+    expect(payout(55, 1, false, 'strain')).toBe(55);
+    // A partial week: a third of 40 is 13, then +50%.
+    expect(payout(40, 0.5, true, 'scripture')).toBe(20);
+    expect(payout(40, 1, true, 'days')).toBe(48);
   });
 
   it('count workout days with 15+ minutes', () => {

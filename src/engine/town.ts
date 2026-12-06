@@ -1,4 +1,4 @@
-import { buildCost, RULES, SPECIALS } from './rules';
+import { BUILDING_INFO, buildCost, minPopulation, RULES, SPECIALS } from './rules';
 import type { Building, BuildingKind, BuildKind, SpecialKind, Town } from './types';
 
 const START_KINDS: { kind: BuildingKind; variant?: 'a' | 'b' | 'c' }[] = [
@@ -79,6 +79,8 @@ export function canBuild(t: Town, kind: BuildKind): { ok: boolean; reason?: stri
     const existing = t.buildings.find((b) => b.kind === kind);
     if (existing) return { ok: false, reason: existing.status === 'active' ? 'Already built' : 'Restore it instead' };
   }
+  const need = minPopulation(kind);
+  if (t.population < need) return { ok: false, reason: `${BUILDING_INFO[kind].name} needs ${need} villagers. You have ${t.population}.` };
   const cost = buildCost(kind);
   if (t.gold < cost) return { ok: false, reason: `Needs ${cost} gold`, noGold: true };
   return { ok: true };

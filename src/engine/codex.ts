@@ -56,7 +56,7 @@ export const RULE_TEXT: Record<RuleKey, { title: string; body: string }> = {
     title: 'Azurite',
     body: 'Blue stone from the old mine, earned only from mine quests (1, 2 or 3 per quest). Nothing spends it yet: it is a measure of how far the town has come. A fall loses it all.',
   },
-  trainingyard: { title: 'Barracks', body: '+20% gold on weekly quest rewards. The Captain of the Guard offers hard-training quests.' },
+  trainingyard: { title: 'Barracks', body: '+50% gold on special building quests and +20% on default quests. The Captain of the Guard offers hard-training quests.' },
   quests: {
     title: 'Weekly quests',
     body: 'One quest runs each week, paid out on Sunday. Reach 50% for a third of the reward, 100% for all of it. Swap freely until Wednesday. Captain Hargrave posts the default quests (workout minutes, long sessions, workout days: 20, 30, 40 gold and up). Each special building in use adds its own quests (25, 40, 55 gold): weight loss from the Watchtower while your BMI is 25 or more, reading from the Library, green WHOOP recovery from the Apothecary, the holy books from the Temple, and hard training from the Barracks. With two or more, you get three offers; once the Mine is built, one of them is always a mine quest. The week runs Sunday to Saturday. For reading and holy-book quests the app asks each morning whether you did it the day before; a day you don\'t answer counts as no.',

@@ -5,7 +5,7 @@ import Portrait from '../components/Portrait';
 import { doAbandon, doPickQuest, doReroll, questData, specialQuestOpen, standIn } from '../engine/game';
 import { GIVERS, giverOf } from '../engine/givers';
 import { canChoose, habitDays, questProgress, review, unlockedLevel, weekWorkouts } from '../engine/quests';
-import { isHabit, KG_TO_LB, offerLabel, questLevels, questReward, QUESTS, RULES } from '../engine/rules';
+import { isHabit, KG_TO_LB, offerLabel, questLevels, questReward, QUESTS, RULES, withBarracks } from '../engine/rules';
 import { addDays, dayOfWeek, prettyDate, questWeekFor } from '../engine/time';
 import { hasActive } from '../engine/town';
 import type { ActiveQuest, QuestOffer } from '../engine/types';
@@ -56,7 +56,7 @@ function OfferCard({ ctx, offer, index }: { ctx: Ctx; offer: QuestOffer; index: 
         ) : (
           <span className="reward">
             <img src={ICON.coin} alt="" />
-            {bonus ? Math.round(reward * (1 + RULES.trainingYardBonus)) : reward}
+            {withBarracks(reward, offer.type, bonus)}
           </span>
         )}
         <button
@@ -223,7 +223,7 @@ export default function QuestScreen({ ctx }: { ctx: Ctx }) {
             <div>
               <h2>{QUESTS[q.type].name}</h2>
               <p className="muted">
-                {GIVERS[standIn(ctx.game, ctx.today, giverOf(q))].name} · {offerLabel(q)} · reward {q.reward} {q.type === 'mine' ? 'azurite' : 'gold'}{q.auto ? ' · started automatically' : ''}
+                {GIVERS[standIn(ctx.game, ctx.today, giverOf(q))].name} · {offerLabel(q)} · reward {q.type === 'mine' ? q.reward : withBarracks(q.reward, q.type, hasActive(ctx.game.town, 'trainingyard'))} {q.type === 'mine' ? 'azurite' : 'gold'}{q.auto ? ' · started automatically' : ''}
               </p>
             </div>
           </div>

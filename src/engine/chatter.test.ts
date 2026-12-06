@@ -89,6 +89,7 @@ describe('building news', () => {
   it('records buildings that fell into disuse overnight', () => {
     let g = newGame(new Date('2026-12-01T09:00:00Z'), '2026-12-01');
     g.town.gold = 1000;
+    g.town.population = 150;
     for (const k of ['watchtower', 'temple', 'library', 'apothecary', 'trainingyard'] as const) g = doBuild(g, k, '2026-11-01');
     g.town.population = 20;
     const now = new Date('2026-12-01T09:00:00');

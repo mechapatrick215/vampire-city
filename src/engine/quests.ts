@@ -1,6 +1,6 @@
 import { QUEST_GIVER } from './givers';
 import { makeRng } from './rng';
-import { DEFAULT_QUESTS, isHabit, KG_TO_LB, questLevels, questReward, questTarget, QUESTS, RULES } from './rules';
+import { DEFAULT_QUESTS, isHabit, KG_TO_LB, questLevels, questReward, questTarget, QUESTS, RULES, withBarracks } from './rules';
 import { addDays, dayOfWeek, questWeekFor } from './time';
 import type { ActiveQuest, BodyRecord, QuestBoard, QuestOffer, QuestPart, QuestResult, QuestType, WorkoutLog } from './types';
 
@@ -148,11 +148,11 @@ export function questProgress(q: ProgressInput, data: QuestData | WorkoutLog[]):
 }
 
 /** Gold actually paid for a finished week. */
-export function payout(reward: number, fraction: number, trainingYard: boolean): number {
+export function payout(reward: number, fraction: number, trainingYard: boolean, type: QuestType = 'minutes'): number {
   let base = 0;
   if (fraction >= 1) base = reward;
   else if (fraction >= RULES.partialAt) base = Math.round(reward * RULES.partialPays);
-  return trainingYard ? Math.round(base * (1 + RULES.trainingYardBonus)) : base;
+  return withBarracks(base, type, trainingYard);
 }
 
 /** The offer started automatically if none is picked. Never a mine quest. */
@@ -248,7 +248,7 @@ export function refreshBoard(
       const p = questProgress(b.active, data);
       const isMine = b.active.type === 'mine';
       // Mine quests are all or nothing and pay azurite, never gold.
-      const paid = isMine ? 0 : payout(b.active.reward, p.fraction, trainingYard);
+      const paid = isMine ? 0 : payout(b.active.reward, p.fraction, trainingYard, b.active.type);
       if (isMine && p.fraction >= 1) azurite = b.active.reward;
       result = {
         weekStart: b.active.weekStart,
