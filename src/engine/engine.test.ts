@@ -197,17 +197,30 @@ describe('building', () => {
     expect(canBuild({ ...newTown(), gold: 99, population: 120 }, 'dwelling').noGold).toBe(true);
   });
 
-  it('needs enough villagers for the bigger buildings', () => {
-    const at = (population: number): Town => ({ ...newTown(), gold: 1000, population });
-    expect(canBuild(at(100), 'library').ok).toBe(true);
-    expect(canBuild(at(100), 'watchtower').ok).toBe(true);
-    for (const [k, need] of [['trainingyard', 125], ['apothecary', 125], ['temple', 150], ['mine', 200]] as const) {
-      const short = canBuild(at(need - 1), k);
-      expect(short.ok).toBe(false);
-      expect(short.noGold).toBeUndefined();
-      expect(short.reason).toContain(`${need} villagers`);
-      expect(canBuild(at(need), k).ok).toBe(true);
-    }
+  it('needs 30 villagers per special building, and 200 for the Mine', () => {
+    let t: Town = { ...newTown(), gold: 2000, population: 101 };
+    for (const k of ['library', 'watchtower', 'temple'] as const) t = build(t, k, k);
+    const fourth = canBuild(t, 'apothecary');
+    expect(fourth.ok).toBe(false);
+    expect(fourth.noGold).toBeUndefined();
+    expect(fourth.reason).toContain('120 villagers');
+    t = { ...t, population: 120 };
+    t = build(t, 'apothecary', 'apothecary');
+    expect(canBuild(t, 'trainingyard').ok).toBe(false);
+    expect(canBuild({ ...t, population: 150 }, 'trainingyard').ok).toBe(true);
+    expect(canBuild({ ...t, population: 199 }, 'mine').reason).toContain('200 villagers');
+    expect(canBuild({ ...t, population: 200 }, 'mine').ok).toBe(true);
+    // Dwellings are not gated by this rule.
+    expect(canBuild({ ...newTown(), gold: 500, population: 120 }, 'dwelling').ok).toBe(true);
+  });
+
+  it('does not count ruins toward the next special', () => {
+    let t: Town = { ...newTown(), gold: 2000, population: 150 };
+    for (const k of ['library', 'watchtower', 'temple', 'apothecary'] as const) t = build(t, k, k);
+    // After a fall the four are ruins, so a new Barracks is only the first standing special: 30 villagers.
+    t = { ...fallTown(t), gold: 500 };
+    expect(canBuild({ ...t, population: 30 }, 'trainingyard').ok).toBe(true);
+    expect(canBuild({ ...t, population: 29 }, 'trainingyard').ok).toBe(false);
   });
 
   it('lets a ruin be restored below the population gate', () => {

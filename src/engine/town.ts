@@ -1,4 +1,4 @@
-import { BUILDING_INFO, buildCost, minPopulation, RULES, SPECIALS } from './rules';
+import { buildCost, RULES, SPECIALS } from './rules';
 import type { Building, BuildingKind, BuildKind, SpecialKind, Town } from './types';
 
 const START_KINDS: { kind: BuildingKind; variant?: 'a' | 'b' | 'c' }[] = [
@@ -70,6 +70,18 @@ export function standingDwellings(t: Town): number {
   return t.buildings.filter((b) => b.kind === 'dwelling' && b.status !== 'ruin').length;
 }
 
+/** Special buildings the town has standing (active or disused; ruins don't count). */
+export function standingSpecials(t: Town): number {
+  return t.buildings.filter((b) => (SPECIALS as string[]).includes(b.kind) && b.status !== 'ruin').length;
+}
+
+/** Villagers needed before a new building of this kind can be raised: 30 per special counting the new one, 200 for the Mine, none for dwellings. */
+export function minPopulation(t: Town, kind: BuildKind): number {
+  if (kind === 'mine') return RULES.minePopulation;
+  if (kind === 'dwelling') return 0;
+  return (standingSpecials(t) + 1) * RULES.popPerSpecial;
+}
+
 /** Can a new building of this kind be raised? Specials are one of each (restore the old one instead). */
 export function canBuild(t: Town, kind: BuildKind): { ok: boolean; reason?: string; noGold?: boolean } {
   if (kind === 'dwelling' && standingDwellings(t) >= maxDwellings(t)) {
@@ -79,8 +91,14 @@ export function canBuild(t: Town, kind: BuildKind): { ok: boolean; reason?: stri
     const existing = t.buildings.find((b) => b.kind === kind);
     if (existing) return { ok: false, reason: existing.status === 'active' ? 'Already built' : 'Restore it instead' };
   }
-  const need = minPopulation(kind);
-  if (t.population < need) return { ok: false, reason: `${BUILDING_INFO[kind].name} needs ${need} villagers. You have ${t.population}.` };
+  const need = minPopulation(t, kind);
+  if (t.population < need) {
+    const reason =
+      kind === 'mine'
+        ? `The Mine needs ${need} villagers. You have ${t.population}.`
+        : `Special building number ${standingSpecials(t) + 1} needs ${need} villagers (${RULES.popPerSpecial} per special building). You have ${t.population}.`;
+    return { ok: false, reason };
+  }
   const cost = buildCost(kind);
   if (t.gold < cost) return { ok: false, reason: `Needs ${cost} gold`, noGold: true };
   return { ok: true };

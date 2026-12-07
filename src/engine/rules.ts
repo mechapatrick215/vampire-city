@@ -6,8 +6,10 @@ export const RULES = {
   perDwellingCap: 50,
   /** Gold to build each kind of building. */
   buildCosts: { library: 50, watchtower: 75, dwelling: 100, trainingyard: 125, apothecary: 125, temple: 150, mine: 250 } as Record<BuildKind, number>,
-  /** Villagers needed before each new building can be raised. Missing kinds have no minimum. Restoring is never gated. */
-  minPopulation: { trainingyard: 125, apothecary: 125, temple: 150, mine: 200 } as Partial<Record<BuildKind, number>>,
+  /** Villagers needed per special building: the Nth special needs N times this. Restoring is never gated. */
+  popPerSpecial: 30,
+  /** Villagers needed before the Mine can be raised. */
+  minePopulation: 200,
   /** You may own this many dwellings more than your population needs. */
   spareDwellings: 1,
   restoreCost: 40,
@@ -54,10 +56,6 @@ export function buildCost(kind: BuildKind): number {
   return RULES.buildCosts[kind];
 }
 
-/** Villagers needed before a new building of this kind can be raised (0: none). */
-export function minPopulation(kind: BuildKind): number {
-  return RULES.minPopulation[kind] ?? 0;
-}
 
 /** Gold for one workout: 1 per 2 minutes, rounded down. Every day counts, Sunday included. */
 export function goldFor(minutes: number): number {
