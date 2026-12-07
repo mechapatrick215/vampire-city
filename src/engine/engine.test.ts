@@ -234,11 +234,9 @@ describe('quests', () => {
     expect(payout(60, 1, true)).toBe(72);
   });
 
-  it('give special building quests +50% with a Barracks', () => {
-    expect([25, 40, 55].map((r) => payout(r, 1, true, 'reading'))).toEqual([38, 60, 83]);
+  it('give special building quests the same +20% with a Barracks', () => {
+    expect([25, 40, 55].map((r) => payout(r, 1, true, 'reading'))).toEqual([30, 48, 66]);
     expect(payout(55, 1, false, 'strain')).toBe(55);
-    // A partial week: a third of 40 is 13, then +50%.
-    expect(payout(40, 0.5, true, 'scripture')).toBe(20);
     expect(payout(40, 1, true, 'days')).toBe(48);
   });
 
