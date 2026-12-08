@@ -1,5 +1,5 @@
 // Vampire City service worker: lets the app open offline and keeps the art cached.
-const CACHE = 'vc-v2';
+const CACHE = 'vc-v3';
 const SHELL = ['/', '/manifest.webmanifest'];
 
 self.addEventListener('install', (e) => {
@@ -14,7 +14,7 @@ self.addEventListener('activate', (e) => {
 
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
-  if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/') || url.pathname === '/callback') return;
+  if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.startsWith('/api/') || url.pathname === '/callback' || url.pathname === '/version.json') return;
   // Pages: network first, so updates show up; fall back to the cached copy offline.
   if (e.request.mode === 'navigate') {
     e.respondWith(

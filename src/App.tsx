@@ -5,6 +5,7 @@ import type { GameState, RuleKey } from './engine/types';
 import { fetchWhoop, isStandalone, NotConnected, whoopStatus } from './api';
 import { clearGame, loadGame, saveGame, setSessionKey } from './storage';
 import { ICON } from './art';
+import { newerBuildDeployed } from './version';
 import RecapScreen from './screens/RecapScreen';
 import TownScreen from './screens/TownScreen';
 import BuildScreen from './screens/BuildScreen';
@@ -20,6 +21,34 @@ export interface Banner {
   kind: 'connected' | 'error' | 'info';
   text: string;
   key?: string;
+  /** Remember the dismissal under this localStorage key, so the banner doesn't come back. */
+  remember?: string;
+}
+
+const BROWSER_NOTE = 'vc_browser_note_dismissed';
+
+/** On a phone, outside the home-screen app: that app keeps its own save, separate from this one. */
+function separateBrowserCopy(): boolean {
+  if (isStandalone()) return false;
+  try {
+    if (localStorage.getItem(BROWSER_NOTE)) return false;
+  } catch {
+    return false;
+  }
+  return window.matchMedia?.('(pointer: coarse)').matches ?? false;
+}
+
+/** Reload once into the newer deploy, so a copy left open for days doesn't keep running old rules. */
+async function reloadIfOutdated(): Promise<void> {
+  if (!(await newerBuildDeployed())) return;
+  try {
+    // Never loop: if the reload still brings back the old code (a stale cache), give up until next launch.
+    if (sessionStorage.getItem('vc_reloaded_for_update')) return;
+    sessionStorage.setItem('vc_reloaded_for_update', '1');
+  } catch {
+    return;
+  }
+  location.reload();
 }
 
 export interface Ctx {
@@ -131,7 +160,14 @@ export default function App() {
         );
       } else if (err) {
         setBanner({ kind: 'error', text: `WHOOP sign-in did not finish: ${err}` });
+      } else if (separateBrowserCopy()) {
+        setBanner({
+          kind: 'info',
+          text: 'You are playing in the browser. The home-screen app keeps its own town, so quests picked here do not show up there (and the other way round). Play from one of them, or move your town with Settings > Export and Import backup.',
+          remember: BROWSER_NOTE,
+        });
       }
+      void reloadIfOutdated();
 
       const today = deviceDate();
       const saved = await loadGame();
@@ -154,6 +190,7 @@ export default function App() {
   useEffect(() => {
     const onVis = () => {
       if (document.visibilityState !== 'visible' || !gameRef.current) return;
+      void reloadIfOutdated();
       update((g) => tick(g, deviceDate()));
       if (connected && Date.now() - lastSync.current > SYNC_EVERY_MS) void sync();
     };
@@ -223,7 +260,19 @@ export default function App() {
                 Copy key
               </button>
             )}
-            <button className="btn small ghost" onClick={() => setBanner(null)}>
+            <button
+              className="btn small ghost"
+              onClick={() => {
+                if (banner.remember) {
+                  try {
+                    localStorage.setItem(banner.remember, '1');
+                  } catch {
+                    /* ignore */
+                  }
+                }
+                setBanner(null);
+              }}
+            >
               Dismiss
             </button>
           </div>

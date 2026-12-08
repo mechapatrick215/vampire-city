@@ -23,6 +23,20 @@ function localApi(): Plugin {
   };
 }
 
+/** Which deploy this is: the commit on Vercel, otherwise the build time. */
+const BUILD_ID = (process.env.VERCEL_GIT_COMMIT_SHA || `local-${Date.now()}`).slice(0, 12);
+
+/** Writes version.json next to the app, so an open copy can tell that a newer one has been deployed. */
+function versionFile(): Plugin {
+  return {
+    name: 'vampire-city-version',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: 'version.json', source: JSON.stringify({ build: BUILD_ID }) });
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => {
   // Make WHOOP_CLIENT_ID / WHOOP_CLIENT_SECRET from .env visible to the local backend only.
   const fileEnv = loadEnv(mode, process.cwd(), '');
@@ -30,7 +44,8 @@ export default defineConfig(({ mode }) => {
     if (fileEnv[k] && !process.env[k]) process.env[k] = fileEnv[k];
   }
   return {
-    plugins: [react(), localApi()],
+    plugins: [react(), localApi(), versionFile()],
+    define: { __BUILD_ID__: JSON.stringify(BUILD_ID) },
     server: { port: 3000, strictPort: true, host: true },
     preview: { port: 3000 },
     test: { include: ['src/**/*.test.ts', 'tests/**/*.test.ts'] },
