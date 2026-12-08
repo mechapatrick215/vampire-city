@@ -140,7 +140,7 @@ describe('townsfolk codex pages', () => {
 
   it('unlocks a giver’s page when their building is built, and keeps it if it falls into disuse', () => {
     let g = newGame(new Date('2026-11-21T12:00:00Z'), '2026-11-21');
-    g = { ...g, town: { ...g.town, gold: 1000 } };
+    g = { ...g, town: { ...g.town, gold: 1000, population: 150 } };
     expect(g.codex).not.toContain('folk-priest');
     g = doBuild(g, 'temple', '2026-11-21');
     expect(g.codex).toContain('folk-priest');

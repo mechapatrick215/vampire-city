@@ -132,7 +132,7 @@ describe('the fall', () => {
   });
 
   it('ruins restore for 40 gold', () => {
-    let t = fallTown(build({ ...newTown(), gold: 150 }, 'temple', 'tp'));
+    let t = fallTown(build({ ...newTown(), gold: 150, population: 150 }, 'temple', 'tp'));
     t = { ...t, gold: 40 };
     t = restore(t, 'tp');
     expect(t.gold).toBe(0);
@@ -169,7 +169,7 @@ describe('disuse', () => {
 
 describe('building', () => {
   it('prices each building, one of each special, dwellings add 50 cap', () => {
-    let t: Town = { ...newTown(), gold: 1000, population: 120 };
+    let t: Town = { ...newTown(), gold: 1000, population: 150 };
     t = build(t, 'dwelling', 'd4');
     expect(populationCap(t)).toBe(200);
     expect(t.gold).toBe(900);
@@ -196,6 +196,40 @@ describe('building', () => {
     expect(canBuild(t, 'dwelling').ok).toBe(true);
     expect(canBuild({ ...newTown(), gold: 99, population: 120 }, 'dwelling').noGold).toBe(true);
   });
+
+  it('needs 30 villagers per special building, and 200 for the Mine', () => {
+    let t: Town = { ...newTown(), gold: 2000, population: 101 };
+    for (const k of ['library', 'watchtower', 'temple'] as const) t = build(t, k, k);
+    const fourth = canBuild(t, 'apothecary');
+    expect(fourth.ok).toBe(false);
+    expect(fourth.noGold).toBeUndefined();
+    expect(fourth.reason).toContain('120 villagers');
+    t = { ...t, population: 120 };
+    t = build(t, 'apothecary', 'apothecary');
+    expect(canBuild(t, 'trainingyard').ok).toBe(false);
+    expect(canBuild({ ...t, population: 150 }, 'trainingyard').ok).toBe(true);
+    expect(canBuild({ ...t, population: 199 }, 'mine').reason).toContain('200 villagers');
+    expect(canBuild({ ...t, population: 200 }, 'mine').ok).toBe(true);
+    // Dwellings are not gated by this rule.
+    expect(canBuild({ ...newTown(), gold: 500, population: 120 }, 'dwelling').ok).toBe(true);
+  });
+
+  it('does not count ruins toward the next special', () => {
+    let t: Town = { ...newTown(), gold: 2000, population: 150 };
+    for (const k of ['library', 'watchtower', 'temple', 'apothecary'] as const) t = build(t, k, k);
+    // After a fall the four are ruins, so a new Barracks is only the first standing special: 30 villagers.
+    t = { ...fallTown(t), gold: 500 };
+    expect(canBuild({ ...t, population: 30 }, 'trainingyard').ok).toBe(true);
+    expect(canBuild({ ...t, population: 29 }, 'trainingyard').ok).toBe(false);
+  });
+
+  it('lets a ruin be restored below the population gate', () => {
+    let t: Town = { ...newTown(), gold: 1000, population: 150 };
+    t = build(t, 'temple', 'tp');
+    t = { ...fallTown(t), gold: 100 };
+    expect(t.population).toBeLessThan(150);
+    expect(restore(t, 'tp').buildings.find((b) => b.id === 'tp')?.status).toBe('active');
+  });
 });
 
 describe('quests', () => {
@@ -206,11 +240,17 @@ describe('quests', () => {
     for (const t of ['weight', 'reading', 'clean', 'scripture', 'strain'] as const) expect([0, 1, 2].map((l) => questReward(t, l))).toEqual([25, 40, 55]);
   });
 
-  it('pay a third at 50% and in full at 100%, +20% with a Training Yard', () => {
+  it('pay a third at 50% and in full at 100%, +20% with a Barracks', () => {
     expect(payout(60, 0.49, false)).toBe(0);
     expect(payout(60, 0.5, false)).toBe(20);
     expect(payout(60, 1, false)).toBe(60);
     expect(payout(60, 1, true)).toBe(72);
+  });
+
+  it('give special building quests the same +20% with a Barracks', () => {
+    expect([25, 40, 55].map((r) => payout(r, 1, true, 'reading'))).toEqual([30, 48, 66]);
+    expect(payout(55, 1, false, 'strain')).toBe(55);
+    expect(payout(40, 1, true, 'days')).toBe(48);
   });
 
   it('count workout days with 15+ minutes', () => {

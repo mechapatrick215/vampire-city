@@ -16,7 +16,7 @@ const lb = (pounds: number) => pounds / KG_TO_LB;
 
 function game(buildings: SpecialKind[] = [], gold = 1000): GameState {
   let g = newGame(new Date('2026-11-21T12:00:00Z'), '2026-11-21');
-  g = { ...g, town: { ...g.town, gold, population: 140 } };
+  g = { ...g, town: { ...g.town, gold, population: 200 } };
   for (const k of buildings) g = doBuild(g, k);
   return g;
 }

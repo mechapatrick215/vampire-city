@@ -6,6 +6,10 @@ export const RULES = {
   perDwellingCap: 50,
   /** Gold to build each kind of building. */
   buildCosts: { library: 50, watchtower: 75, dwelling: 100, trainingyard: 125, apothecary: 125, temple: 150, mine: 250 } as Record<BuildKind, number>,
+  /** Villagers needed per special building: the Nth special needs N times this. Restoring is never gated. */
+  popPerSpecial: 30,
+  /** Villagers needed before the Mine can be raised. */
+  minePopulation: 200,
   /** You may own this many dwellings more than your population needs. */
   spareDwellings: 1,
   restoreCost: 40,
@@ -32,6 +36,7 @@ export const RULES = {
   watchtowerChance: 0.25,
   templeChance: 0.5,
   apothecaryBonus: 0.25,
+  /** Barracks bonus on quest gold (mine quests pay azurite and get none). */
   trainingYardBonus: 0.2,
   rerollCost: 10,
   partialAt: 0.5,
@@ -50,6 +55,7 @@ export function colorFor(performance: number): Color {
 export function buildCost(kind: BuildKind): number {
   return RULES.buildCosts[kind];
 }
+
 
 /** Gold for one workout: 1 per 2 minutes, rounded down. Every day counts, Sunday included. */
 export function goldFor(minutes: number): number {
@@ -142,6 +148,11 @@ export function questTarget(type: QuestType, level: number): number {
 export function questReward(type: QuestType, level: number): number {
   const r = QUESTS[type].rewards;
   return r[Math.max(0, Math.min(level, questLevels(type) - 1, r.length - 1))];
+}
+
+/** Gold with the Barracks bonus applied, when the Barracks is active. Mine quests pay azurite, so they get none. */
+export function withBarracks(gold: number, type: QuestType, barracks: boolean): number {
+  return barracks && type !== 'mine' ? Math.round(gold * (1 + RULES.trainingYardBonus)) : gold;
 }
 
 /** Building quests a mine quest can combine. */
