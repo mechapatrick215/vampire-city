@@ -1,7 +1,8 @@
 import { chance, makeRng } from './rng';
 import { colorFor, RULES, BUILDING_INFO } from './rules';
 import { activeDwellings, activeSpecials, cloneTown, fallTown, hasActive, populationCap } from './town';
-import type { Color, RecapEvent, Town } from './types';
+import { addVillagers, syncRoster, takeVillagers } from './roster';
+import type { Color, LostVillager, RecapEvent, Town } from './types';
 import type { DialogueTopic } from './dialogue';
 
 export interface NightResult {
@@ -12,6 +13,8 @@ export interface NightResult {
   fell: boolean;
   /** Milestones this night reached, for codex unlocks. */
   milestones: string[];
+  /** The named villagers the vampires took (only when the town has a roster). */
+  taken: LostVillager[];
 }
 
 /**
@@ -29,6 +32,9 @@ export function resolveNight(before: Town, performance: number, seedKey: string)
   const color = colorFor(performance);
   let topic: DialogueTopic = color;
   const pct = Math.round(performance);
+  // The morning this night ends: the seed key is the date, plus a counter for test nights.
+  const date = seedKey.slice(0, 10);
+  let taken: LostVillager[] = [];
 
   events.push({
     text: `Sleep performance ${pct}%: a ${color} night.`,
@@ -77,7 +83,10 @@ export function resolveNight(before: Town, performance: number, seedKey: string)
       events.push({ text: 'The Watchtower spotted them early and halved the losses.', rule: 'watchtower', tone: 'good' });
     }
     if (losses > 0) {
-      t.population = Math.max(0, t.population - losses);
+      losses = Math.min(losses, t.population);
+      // Who was taken is decided by its own dice, so naming them doesn't change the rest of the night.
+      if (t.roster) taken = takeVillagers(t, losses, date, makeRng(`taken:${seedKey}`));
+      t.population -= losses;
       events.push({ text: `Vampires took ${losses} villager${losses === 1 ? '' : 's'}.`, rule: 'vampire-losses', tone: 'bad' });
       if (topic === 'amber' || topic === 'red') topic = 'losses';
     }
@@ -90,6 +99,7 @@ export function resolveNight(before: Town, performance: number, seedKey: string)
     const grow = Math.max(0, Math.min(RULES.greenGrowth, cap - t.population));
     if (grow > 0) {
       t.population += grow;
+      if (t.roster) addVillagers(t, grow, date);
       events.push({ text: `+${grow} villagers arrived.`, rule: 'growth', tone: 'good' });
     } else {
       events.push({ text: `The town is full (${cap}). Build a dwelling to grow.`, rule: 'cap', tone: 'info' });
@@ -125,9 +135,10 @@ export function resolveNight(before: Town, performance: number, seedKey: string)
   // The fall.
   if (t.population <= 0) {
     const fallen = fallTown(t);
+    if (fallen.roster) syncRoster(fallen, date);
     events.push({ text: 'The town has fallen. New settlers arrive and start again among the ruins.', rule: 'fall', tone: 'bad' });
     milestones.push('fall');
-    return { town: { ...fallen, lastColor: color }, color, events, topic: 'fall', fell: true, milestones };
+    return { town: { ...fallen, lastColor: color }, color, events, topic: 'fall', fell: true, milestones, taken };
   }
 
   // Disuse: 15 villagers per active (non-dwelling) building.
@@ -147,5 +158,5 @@ export function resolveNight(before: Town, performance: number, seedKey: string)
   }
 
   if (t.population >= 200) milestones.push('pop-200');
-  return { town: t, color, events, topic, fell: false, milestones };
+  return { town: t, color, events, topic, fell: false, milestones, taken };
 }

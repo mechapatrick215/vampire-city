@@ -30,6 +30,30 @@ export interface Town {
   lastColor: Color | null;
   /** Endgame resource from mine quests. Lost in a fall. Missing in older saves (0). */
   azurite?: number;
+  /** The named villagers, one per head of population. Missing in older saves until the game next opens. */
+  roster?: Villager[];
+  /** Everyone the vampires have taken, oldest first. Kept through a fall. */
+  lost?: LostVillager[];
+  /** Id for the next villager to arrive. */
+  nextVillagerId?: number;
+}
+
+export interface Villager {
+  id: number;
+  name: string;
+  female: boolean;
+  /** Their own trade. A second trade from a special building is worked out from the town, not saved. */
+  job: string;
+  /** Local date they arrived. */
+  arrived: string;
+}
+
+export interface LostVillager {
+  name: string;
+  /** Their trade when they were taken, e.g. "Farmer and watchman". */
+  job: string;
+  arrived: string;
+  died: string;
 }
 
 /** A WHOOP sleep, normalized by the backend. */
@@ -124,6 +148,8 @@ export interface Recap {
   dialogue: string;
   /** Who says the morning line: the captain, or the mayor while the ship is away. Missing: the captain. */
   speaker?: GiverId;
+  /** The villagers the vampires took that night. Missing in older recaps. */
+  taken?: LostVillager[];
   seen: boolean;
   debug?: boolean;
 }

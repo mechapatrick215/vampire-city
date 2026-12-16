@@ -20,6 +20,7 @@ import {
 import { BUILDING_INFO, BUILDING_QUEST, bmi, goldFor, MINE_PARTS, QUESTS, RULES, SPECIALS } from './rules';
 import { addDays, dayOfWeek, localDate, questWeekFor } from './time';
 import { build, hasActive, newTown, populationCap, restore } from './town';
+import { addVillagers, syncRoster } from './roster';
 import type { BodyRecord, BuildKind, GameState, GiverId, GiverIntro, NightLog, QuestOffer, QuestType, Recap, RecapEvent, SleepRecord, SpecialKind, WorkoutRecord } from './types';
 
 const KEEP_SNAPSHOTS = 10;
@@ -70,6 +71,7 @@ export function newGame(now: Date, today: string): GameState {
     lastSyncAt: null,
     nextId: 1,
   };
+  addVillagers(state.town, state.town.population, today);
   state.recaps.push({
     id: 'welcome',
     date: today,
@@ -93,6 +95,20 @@ export function newGame(now: Date, today: string): GameState {
 
 function clone(state: GameState): GameState {
   return structuredClone(state);
+}
+
+/**
+ * Keep one named villager per head of population. Saves from before the roster get theirs the first time
+ * the game opens, everyone arriving on the day the settlers landed.
+ */
+function ensureRoster(state: GameState, today: string): void {
+  const t = state.town;
+  if (!t.roster) {
+    const landed = state.recaps.find((r) => r.id === 'welcome')?.date ?? localDate(state.startedAt, '+00:00');
+    syncRoster(t, landed);
+  } else if (t.roster.length !== t.population) {
+    syncRoster(t, today);
+  }
 }
 
 function say(state: GameState, topic: DialogueTopic, seed: string): string {
@@ -221,6 +237,7 @@ function nightToRecap(state: GameState, sleep: SleepRecord, today: string, seedK
     events,
     dialogue: say(state, topic, seedKey),
     speaker: shipAway(state, date) ? 'mayor' : 'captain',
+    ...(result.taken.length ? { taken: result.taken } : {}),
     seen: false,
     debug: sleep.debug,
   };
@@ -320,6 +337,7 @@ export function applySync(prev: GameState, input: SyncInput, now: Date, today: s
     .sort((a, b) => Date.parse(a.end) - Date.parse(b.end));
   for (const w of workouts) creditWorkout(state, w);
 
+  ensureRoster(state, today);
   rollWeek(state, today);
 
   const sleeps = input.sleeps
@@ -337,6 +355,7 @@ export function applySync(prev: GameState, input: SyncInput, now: Date, today: s
 /** Open the app: no new data, but the week may have rolled over. */
 export function tick(prev: GameState, today: string): GameState {
   const state = clone(prev);
+  ensureRoster(state, today);
   rollWeek(state, today);
   return state;
 }
@@ -436,6 +455,7 @@ function checkRecruit(state: GameState, today: string): void {
   if (!r || today < r.arrivesOn) return;
   const joined = Math.max(0, Math.min(r.count, populationCap(state.town) - state.town.population));
   state.town.population += joined;
+  if (state.town.roster) addVillagers(state.town, joined, today);
   state.recruit = null;
   state.pending.events.push(
     joined > 0
@@ -561,6 +581,7 @@ export function simulateNight(prev: GameState, performance: number, now: Date, t
     performance,
     debug: true,
   };
+  ensureRoster(state, today);
   state.recaps.push(nightToRecap(state, sleep, today, `${today}#debug${n}`));
   return state;
 }

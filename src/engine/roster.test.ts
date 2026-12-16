@@ -1,0 +1,119 @@
+import { describe, expect, it } from 'vitest';
+import { newGame, simulateNight, tick } from './game';
+import { resolveNight } from './night';
+import { addVillagers, rosterRoles, shortDate, tradeLabel, villagerStory } from './roster';
+import { fallTown, newTown } from './town';
+import type { GameState, Town } from './types';
+
+const now = new Date('2026-12-15T12:00:00Z');
+const DAY = '2026-12-15';
+
+const withBuilding = (t: Town, kind: any, status: any = 'active'): Town => ({
+  ...t,
+  buildings: [...t.buildings, { id: kind, kind, status, slot: 99 }],
+});
+
+function haunted(g: GameState, vampires: number): GameState {
+  return { ...g, town: { ...g.town, vampires, vampiresRevealed: true, redWarnings: 3 } };
+}
+
+describe('villager roster', () => {
+  it('a new game names every settler, men and women, arriving the first day', () => {
+    const g = newGame(now, DAY);
+    const r = g.town.roster!;
+    expect(r.length).toBe(100);
+    expect(r.every((v) => /^\S+ \S+$/.test(v.name) && v.job && v.arrived === DAY)).toBe(true);
+    // short enough for one roster line
+    expect(r.filter((v) => v.name.length > 14).length).toBeLessThanOrEqual(2);
+    expect(r.some((v) => v.female)).toBe(true);
+    expect(r.some((v) => !v.female)).toBe(true);
+    expect(new Set(r.map((v) => v.id)).size).toBe(100);
+  });
+
+  it('is the same every time: names and stories come from each villager\u2019s own dice', () => {
+    expect(newGame(now, DAY).town.roster).toEqual(newGame(now, DAY).town.roster);
+    const v = newGame(now, DAY).town.roster![7];
+    expect(villagerStory(v)).toBe(villagerStory({ ...v }));
+  });
+
+  it('stories are two sentences with the right pronouns', () => {
+    for (const v of newGame(now, DAY).town.roster!) {
+      const s = villagerStory(v);
+      expect(s).not.toMatch(/[{}]/);
+      expect(s.split(/(?<=\.) /).length).toBe(2);
+      if (v.female) expect(s).not.toMatch(/\b(He|he|his|him)\b/);
+      else expect(s).not.toMatch(/\b(She|she|her)\b/);
+    }
+  });
+
+  it('green-night newcomers join the roster with that date', () => {
+    const t = newTown();
+    addVillagers(t, 100, '2026-12-01');
+    const r = resolveNight(t, 90, '2026-12-02');
+    expect(r.town.roster!.length).toBe(102);
+    expect(r.town.roster!.slice(-2).every((v) => v.arrived === '2026-12-02')).toBe(true);
+  });
+
+  it('the vampires take named villagers: off the roster, into the record and the morning recap', () => {
+    let g = haunted(newGame(now, DAY), 3);
+    const before = new Set(g.town.roster!.map((v) => v.name));
+    g = simulateNight(g, 50, now, '2026-12-16');
+    const recap = g.recaps[g.recaps.length - 1];
+    expect(g.town.population).toBe(97);
+    expect(g.town.roster!.length).toBe(97);
+    expect(recap.taken!.length).toBe(3);
+    expect(g.town.lost).toEqual(recap.taken);
+    for (const d of recap.taken!) {
+      expect(before.has(d.name)).toBe(true);
+      expect(g.town.roster!.some((v) => v.name === d.name)).toBe(false);
+      expect(d.died).toBe('2026-12-16');
+      expect(d.arrived).toBe(DAY);
+    }
+  });
+
+  it('a quiet night names nobody', () => {
+    const g = simulateNight(newGame(now, DAY), 90, now, '2026-12-16');
+    expect(g.recaps[g.recaps.length - 1].taken).toBeUndefined();
+    expect(g.town.lost ?? []).toEqual([]);
+  });
+
+  it('the record of the lost survives a fall, and the new settlers get new names', () => {
+    let g = haunted(newGame(now, DAY), 3);
+    g = { ...g, town: { ...g.town, population: 2, roster: g.town.roster!.slice(0, 2) } };
+    g = simulateNight(g, 50, now, '2026-12-16');
+    expect(g.town.fallCount).toBe(1);
+    expect(g.town.lost!.length).toBe(2);
+    expect(g.town.roster!.length).toBe(100);
+    expect(g.town.roster!.every((v) => v.arrived === '2026-12-16')).toBe(true);
+    expect(fallTown(g.town).lost).toEqual(g.town.lost);
+  });
+
+  it('older saves get a roster the next time the game opens, arriving on landing day', () => {
+    const g = newGame(now, '2026-11-20');
+    const old: GameState = { ...g, town: { ...g.town, population: 112 } };
+    delete old.town.roster;
+    const t = tick(old, DAY).town;
+    expect(t.roster!.length).toBe(112);
+    expect(t.roster!.every((v) => v.arrived === '2026-11-20')).toBe(true);
+  });
+
+  it('second trades follow the active special buildings and go away in disuse', () => {
+    const t = newTown();
+    addVillagers(t, 112, DAY);
+    expect(rosterRoles(t).size).toBe(0);
+    const tower = withBuilding(t, 'watchtower');
+    const roles = rosterRoles(tower);
+    expect(roles.size).toBeGreaterThan(0);
+    expect([...roles.values()].every((k) => k === 'watchtower')).toBe(true);
+    // the same people keep the job
+    expect([...rosterRoles(tower).keys()]).toEqual([...roles.keys()]);
+    expect(rosterRoles(withBuilding(t, 'watchtower', 'disused')).size).toBe(0);
+    const v = t.roster!.find((x) => roles.has(x.id))!;
+    expect(tradeLabel(v, 'watchtower')).toBe(`${v.job} and watchman`);
+  });
+
+  it('short dates read like 9 Dec 26', () => {
+    expect(shortDate('2026-12-09')).toBe('9 Dec 26');
+    expect(shortDate('2026-11-20')).toBe('20 Nov 26');
+  });
+});
