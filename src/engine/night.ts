@@ -1,8 +1,9 @@
 import { chance, makeRng } from './rng';
 import { colorFor, RULES, BUILDING_INFO } from './rules';
 import { activeDwellings, activeSpecials, cloneTown, fallTown, hasActive, populationCap } from './town';
-import { addVillagers, syncRoster, takeVillagers } from './roster';
-import type { Color, LostVillager, RecapEvent, Town } from './types';
+import { addVillagers, leaveVillagers, syncRoster, takeVillagers } from './roster';
+import { MORALE_NIGHTS, moraleFor, moraleRank } from './morale';
+import type { Color, LostVillager, Morale, RecapEvent, RecapVillager, Town } from './types';
 import type { DialogueTopic } from './dialogue';
 
 export interface NightResult {
@@ -15,13 +16,20 @@ export interface NightResult {
   milestones: string[];
   /** The named villagers the vampires took (only when the town has a roster). */
   taken: LostVillager[];
+  /** Morale before and after this night's moon. */
+  moraleBefore: Morale;
+  morale: Morale;
+  /** Villagers who left in the night (low morale) or arrived in the morning (high morale). */
+  left: RecapVillager[];
+  joined: RecapVillager[];
 }
 
 /**
  * Resolve one night of sleep. Pure: same town + same performance + same date always gives the same result.
  *
- * Order: colour -> temple -> hidden-vampire warnings or vampire arrival -> losses -> green growth and
- * vampire removal -> fall check -> disuse.
+ * Order: colour and morale -> temple -> hidden-vampire warnings or vampire arrival -> losses -> low-morale departures ->
+ * green growth and vampire removal -> high-morale arrivals -> fall check -> disuse.
+ * Morale dice have their own seed, so they never change the rest of the night.
  * Losses use the vampires present before tonight's arrivals, so new vampires start biting the next bad night.
  */
 export function resolveNight(before: Town, performance: number, seedKey: string): NightResult {
@@ -35,12 +43,25 @@ export function resolveNight(before: Town, performance: number, seedKey: string)
   // The morning this night ends: the seed key is the date, plus a counter for test nights.
   const date = seedKey.slice(0, 10);
   let taken: LostVillager[] = [];
+  let left: RecapVillager[] = [];
+  const joined: RecapVillager[] = [];
+
+  // Morale: tonight's moon joins the last 7.
+  const moraleBefore: Morale = t.morale ?? 'medium';
+  t.moons = [...(t.moons ?? []), color].slice(-MORALE_NIGHTS);
+  t.morale = moraleFor(t.moons, moraleBefore);
+  const moraleRng = makeRng(`morale:${seedKey}`);
 
   events.push({
     text: `Sleep performance ${pct}%: a ${color} night.`,
     rule: 'sleep-color',
     tone: color === 'green' ? 'good' : color === 'amber' ? 'warn' : 'bad',
   });
+
+  if (t.morale !== moraleBefore) {
+    const rose = moraleRank(t.morale) > moraleRank(moraleBefore);
+    events.push({ text: `Morale ${rose ? 'rose' : 'fell'} to ${t.morale}.`, rule: 'morale', tone: rose ? 'good' : 'warn' });
+  }
 
   // Temple: a red night may count as amber for vampire effects.
   let vampColor: Color = color;
@@ -92,6 +113,17 @@ export function resolveNight(before: Town, performance: number, seedKey: string)
     }
   }
 
+  // Low morale: some villagers give up and leave in the night. Never the last one; leaving is not dying.
+  if (t.morale === 'low' && chance(moraleRng, RULES.moraleChance)) {
+    const want = 1 + Math.floor(moraleRng() * RULES.moraleMaxPeople);
+    const n = Math.min(want, t.population - 1);
+    if (n > 0) {
+      if (t.roster) left = leaveVillagers(t, n, moraleRng);
+      t.population -= n;
+      events.push({ text: `Morale is low: ${n} villager${n === 1 ? '' : 's'} packed up and left town in the night.`, rule: 'morale', tone: 'bad' });
+    }
+  }
+
   // Green nights: growth and driving vampires out.
   if (color === 'green') {
     t.greenStreak += 1;
@@ -130,6 +162,23 @@ export function resolveNight(before: Town, performance: number, seedKey: string)
     t.greenStreak = 0;
   }
 
+  // High morale: word spreads, and newcomers arrive in the morning if there is room.
+  if (t.morale === 'high' && chance(moraleRng, RULES.moraleChance)) {
+    const want = 1 + Math.floor(moraleRng() * RULES.moraleMaxPeople);
+    const n = Math.max(0, Math.min(want, populationCap(t) - t.population));
+    if (n > 0) {
+      const from = t.roster?.length ?? 0;
+      t.population += n;
+      if (t.roster) {
+        addVillagers(t, n, date);
+        joined.push(...t.roster.slice(from).map((v) => ({ name: v.name, job: v.job })));
+      }
+      events.push({ text: `Morale is high: ${n} newcomer${n === 1 ? '' : 's'} heard of the town and arrived this morning.`, rule: 'morale', tone: 'good' });
+    } else {
+      events.push({ text: 'Morale is high and newcomers came to the gate, but the dwellings were full.', rule: 'morale', tone: 'info' });
+    }
+  }
+
   t.lastColor = color;
 
   // The fall.
@@ -138,7 +187,7 @@ export function resolveNight(before: Town, performance: number, seedKey: string)
     if (fallen.roster) syncRoster(fallen, date);
     events.push({ text: 'The town has fallen. New settlers arrive and start again among the ruins.', rule: 'fall', tone: 'bad' });
     milestones.push('fall');
-    return { town: { ...fallen, lastColor: color }, color, events, topic: 'fall', fell: true, milestones, taken };
+    return { town: { ...fallen, lastColor: color }, color, events, topic: 'fall', fell: true, milestones, taken, moraleBefore, morale: t.morale, left, joined };
   }
 
   // Disuse: 15 villagers per active (non-dwelling) building.
@@ -158,5 +207,5 @@ export function resolveNight(before: Town, performance: number, seedKey: string)
   }
 
   if (t.population >= 200) milestones.push('pop-200');
-  return { town: t, color, events, topic, fell: false, milestones, taken };
+  return { town: t, color, events, topic, fell: false, milestones, taken, moraleBefore, morale: t.morale, left, joined };
 }

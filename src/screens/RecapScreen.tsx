@@ -83,6 +83,28 @@ function RecapCard({ recap, ctx, hero }: { recap: Recap; ctx: Ctx; hero?: boolea
                 <li className="taken-foot">Their names are kept at the Town Hall.</li>
               </ul>
             )}
+            {e.rule === 'morale' && e.tone === 'bad' && recap.left && recap.left.length > 0 && (
+              <ul className="taken" aria-label="Left town">
+                <li className="taken-title">Left town</li>
+                {recap.left.map((d, j) => (
+                  <li key={j}>
+                    <b>{d.name}</b>
+                    <span>{d.job}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
+            {e.rule === 'morale' && e.tone === 'good' && !e.text.startsWith('Morale rose') && recap.joined && recap.joined.length > 0 && (
+              <ul className="taken joined" aria-label="Arrived this morning">
+                <li className="taken-title">Arrived this morning</li>
+                {recap.joined.map((d, j) => (
+                  <li key={j}>
+                    <b>{d.name}</b>
+                    <span>{d.job}</span>
+                  </li>
+                ))}
+              </ul>
+            )}
           </li>
         ))}
       </ul>

@@ -1,6 +1,6 @@
 import { makeRng, type Rng } from './rng';
 import { ROLES, crowdSize, villagerRoles } from './villagers';
-import type { LostVillager, SpecialKind, Town, Villager } from './types';
+import type { LostVillager, RecapVillager, SpecialKind, Town, Villager } from './types';
 
 /**
  * The named villagers. The roster lives in the town and is saved with it, so a villager keeps the same
@@ -136,6 +136,19 @@ export function takeVillagers(t: Town, n: number, date: string, rng: Rng): LostV
     out.push({ name: v.name, job: tradeLabel(v, roles.get(v.id)), arrived: v.arrived, died: date });
   }
   (t.lost ??= []).push(...out);
+  return out;
+}
+
+/** Villagers who give up and leave: chosen at random and taken off the roster, with no record (they are not dead). */
+export function leaveVillagers(t: Town, n: number, rng: Rng): RecapVillager[] {
+  const roster = t.roster;
+  if (!roster || n <= 0) return [];
+  const roles = rosterRoles(t);
+  const out: RecapVillager[] = [];
+  for (let i = 0; i < n && roster.length; i++) {
+    const [v] = roster.splice(Math.floor(rng() * roster.length), 1);
+    out.push({ name: v.name, job: tradeLabel(v, roles.get(v.id)) });
+  }
   return out;
 }
 

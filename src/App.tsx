@@ -14,6 +14,8 @@ import CodexScreen from './screens/CodexScreen';
 import SettingsScreen from './screens/SettingsScreen';
 import RuleSheet from './components/RuleSheet';
 import CheckinPrompt from './components/CheckinPrompt';
+import MoraleSplash from './components/MoraleSplash';
+import { moraleNewsDue } from './engine/game';
 import VillageNamePrompt from './components/VillageNamePrompt';
 
 export type Tab = 'recap' | 'town' | 'build' | 'quests' | 'codex' | 'settings';
@@ -315,6 +317,8 @@ export default function App() {
       ) : !game.villageName ? (
         // New games name the village first; older saves are asked once, the next time they open.
         <VillageNamePrompt ctx={ctx} />
+      ) : moraleNewsDue(game) ? (
+        <MoraleSplash ctx={ctx} />
       ) : (
         <CheckinPrompt ctx={ctx} />
       )}

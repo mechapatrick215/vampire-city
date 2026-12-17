@@ -23,6 +23,7 @@ import { build, hasActive, hasBuilt, newTown, populationCap, restore } from './t
 import { chance, makeRng } from './rng';
 import { PROSPECT_INTRO, PROSPECT_INTRO_AGAIN } from './intros';
 import { addVillagers, syncRoster } from './roster';
+import { MORALE_NIGHTS, moraleFor } from './morale';
 import type { BodyRecord, BuildKind, GameState, VillageRecords, WitchHunt, GiverId, GiverIntro, NightLog, QuestOffer, QuestType, Recap, RecapEvent, SleepRecord, SpecialKind, WorkoutRecord } from './types';
 
 const KEEP_SNAPSHOTS = 10;
@@ -113,6 +114,34 @@ function ensureRoster(state: GameState, today: string): void {
   } else if (t.roster.length !== t.population) {
     syncRoster(t, today);
   }
+}
+
+/** Older saves get morale from the nights they remember, starting from medium, with no splash screen. */
+function ensureMorale(state: GameState): void {
+  const t = state.town;
+  if (t.moons && t.morale) return;
+  t.moons = state.nights.slice(-MORALE_NIGHTS).map((n) => n.color);
+  t.morale = moraleFor(t.moons, 'medium');
+}
+
+/** Note a change of morale for the splash screen. Changes that cancel out before the player looks show nothing. */
+function noteMorale(state: GameState, from: GameState['town']['morale'], to: GameState['town']['morale'], date: string): void {
+  if (!from || !to || from === to) return;
+  const open = state.moraleNews && !state.moraleNews.seen ? state.moraleNews : null;
+  const start = open ? open.from : from;
+  state.moraleNews = start === to ? null : { from: start, to, date, seen: false };
+}
+
+/** The morale splash to show when the app opens, if morale changed since it was last shown. */
+export function moraleNewsDue(state: GameState): NonNullable<GameState['moraleNews']> | null {
+  return state.moraleNews && !state.moraleNews.seen ? state.moraleNews : null;
+}
+
+export function doDismissMorale(prev: GameState): GameState {
+  if (!moraleNewsDue(prev)) return prev;
+  const state = clone(prev);
+  state.moraleNews!.seen = true;
+  return state;
 }
 
 /** Older saves get their records from the mornings they still remember. */
@@ -258,6 +287,7 @@ function nightToRecap(state: GameState, sleep: SleepRecord, today: string, seedK
     if (!result.fell && was?.status === 'active' && b.status === 'disused') addNews(state, b.kind, 'disused', date);
   }
   state.town = result.town;
+  noteMorale(state, result.moraleBefore, result.morale, date);
   const low = result.fell ? 0 : state.town.population;
   noteRecords(state, low);
   checkNewcomers(state, date, low);
@@ -293,6 +323,8 @@ function nightToRecap(state: GameState, sleep: SleepRecord, today: string, seedK
     dialogue: say(state, topic, seedKey),
     speaker: shipAway(state, date) ? 'mayor' : 'captain',
     ...(result.taken.length ? { taken: result.taken } : {}),
+    ...(result.left.length ? { left: result.left } : {}),
+    ...(result.joined.length ? { joined: result.joined } : {}),
     seen: false,
     debug: sleep.debug,
   };
@@ -397,6 +429,7 @@ export function applySync(prev: GameState, input: SyncInput, now: Date, today: s
   for (const w of workouts) creditWorkout(state, w);
 
   ensureRoster(state, today);
+  ensureMorale(state);
   rollWeek(state, today);
 
   const sleeps = input.sleeps
@@ -415,6 +448,7 @@ export function applySync(prev: GameState, input: SyncInput, now: Date, today: s
 export function tick(prev: GameState, today: string): GameState {
   const state = clone(prev);
   ensureRoster(state, today);
+  ensureMorale(state);
   rollWeek(state, today);
   return state;
 }
@@ -770,6 +804,7 @@ export function simulateNight(prev: GameState, performance: number, now: Date, t
     debug: true,
   };
   ensureRoster(state, today);
+  ensureMorale(state);
   state.recaps.push(nightToRecap(state, sleep, today, `${today}#debug${n}`));
   return state;
 }

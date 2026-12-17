@@ -1682,3 +1682,95 @@ textarea {
   gap: 6px;
   flex-shrink: 0;
 }
+
+/* ---------- morale ---------- */
+
+.village-left {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.village-morale {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: var(--muted, #aaa);
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.morale-word {
+  text-transform: capitalize;
+  font-weight: 700;
+}
+.morale-word.high {
+  color: var(--green);
+}
+.morale-word.medium {
+  color: var(--amber);
+}
+.morale-word.low {
+  color: var(--red);
+}
+
+.morale-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: radial-gradient(circle at 50% 35%, #2a3a2acc, #0b0d12f2 70%);
+  animation: fade 0.3s ease-out;
+}
+.morale-splash.medium {
+  background: radial-gradient(circle at 50% 35%, #3d3220cc, #0b0d12f2 70%);
+}
+.morale-splash.low {
+  background: radial-gradient(circle at 50% 35%, #3d1c1ccc, #0b0d12f2 70%);
+}
+
+.morale-card {
+  width: min(100%, 380px);
+  text-align: center;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 20px 18px;
+}
+.morale-card h2 {
+  font-family: var(--pixel);
+  font-size: 24px;
+  margin: 4px 0 10px;
+}
+.morale-card p {
+  line-height: 1.45;
+  margin: 0 0 12px;
+}
+.morale-change {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  font-size: 20px;
+}
+.morale-moons {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+.morale-moons img {
+  width: 24px;
+  height: 24px;
+  image-rendering: pixelated;
+}
+
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
