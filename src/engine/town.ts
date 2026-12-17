@@ -1,5 +1,5 @@
 import { buildCost, canShutterKind, isLasting, RULES, SPECIALS } from './rules';
-import type { Building, BuildingKind, BuildKind, SpecialKind, Town } from './types';
+import type { Building, BuildingKind, BuildKind, Town } from './types';
 
 const START_KINDS: { kind: BuildingKind; variant?: 'a' | 'b' | 'c' }[] = [
   { kind: 'dock' },
