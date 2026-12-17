@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { rosterRoles, shortDate, tradeLabel, villagerStory } from '../engine/roster';
 import type { LostVillager, Town } from '../engine/types';
+import { Graveyard } from './Graveyard';
 
 const FIRST_ROWS = 10;
 type Sort = 'newest' | 'name';
@@ -67,40 +68,7 @@ export function Roster({ town }: { town: Town }) {
   );
 }
 
-/** The record of everyone the vampires have taken, newest first. Shown on the Town Hall's card. */
+/** The record of everyone the vampires have taken, shown on the Town Hall's card: a graveyard, one stone each. */
 export function LostRecord({ lost }: { lost: LostVillager[] }) {
-  const [all, setAll] = useState(false);
-  const rows = [...lost].reverse();
-  const shown = all ? rows : rows.slice(0, FIRST_ROWS);
-  return (
-    <div className="lost">
-      <div className="lost-head">
-        <b>The lost</b>
-        <span className="muted">
-          {rows.length ? `${rows.length} taken by the vampires` : 'Nobody yet. Keep it that way.'}
-        </span>
-      </div>
-      {rows.length > 0 && (
-        <>
-          <div className="lost-row lost-cols" aria-hidden="true">
-            <span>Name</span>
-            <span className="right">Arrived</span>
-            <span className="right">Died</span>
-          </div>
-          {shown.map((d, i) => (
-            <div key={i} className="lost-row">
-              <span className="name">{d.name}</span>
-              <span className="right date">{shortDate(d.arrived)}</span>
-              <span className="right died">{shortDate(d.died)}</span>
-            </div>
-          ))}
-          {rows.length > FIRST_ROWS && (
-            <button className="link" onClick={() => setAll(!all)}>
-              {all ? 'Show fewer' : `Show all ${rows.length}`}
-            </button>
-          )}
-        </>
-      )}
-    </div>
-  );
+  return <Graveyard lost={lost} />;
 }

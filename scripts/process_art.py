@@ -200,6 +200,13 @@ def main():
             for i, f in enumerate(figs):
                 save(fit(f, 96), f"{prefix}_{i}")
             manifest["roles"][kind] = len(figs)
+        elif name == "vc_prop_tombstones_sheet":
+            # The Town Hall's graveyard: one row of stones, cut into vc_prop_tombstone_0, _1 ...
+            for i, f in enumerate(split_row(im)):
+                save(fit(f, 96), f"vc_prop_tombstone_{i}")
+                manifest["files"].append(f"vc_prop_tombstone_{i}")
+            print("ok", name)
+            continue
         elif name.startswith("vc_sprite_"):
             print("skipped", name, "- not a sheet this script knows; check the file name")
             continue
