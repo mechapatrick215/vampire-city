@@ -10,7 +10,7 @@ What the villagers say on the Town screen. One comment shows at a time, above th
 - No real numbers from your sleep or workouts.
 - Blanks the game fills in:
   - `{weekday}`: today's day, like "Tuesday". Works in any comment.
-  - `{building}`: the building that was built, fell into disuse or was restored, like "Temple". Only in the last three sections.
+  - `{building}`: the building that was built, fell into disuse (or was shuttered) or was restored, like "Temple". Only in the last three sections.
 
 ## When each section is used
 
@@ -20,6 +20,8 @@ What the villagers say on the Town screen. One comment shows at a time, above th
 - **built**, **disused** and **restored** lines are mixed in the day after a building is built, falls into disuse or is restored, said by anyone.
 - **witches** lines are mixed in while the Coven's witches walk the town: unease about witches, with some hope they'll help with the vampires. Said by anyone (never by a witch).
 - **prospectors** lines are mixed in while prospectors walk the town: excitement about azurite in the hills. Said by anyone.
+- **newcomers** lines are mixed in (about 1 comment in 4) while the ship is away fetching settlers: looking forward to new neighbours. Said by anyone.
+- **arrivals** lines: on the day the settlers land, the first comment is one of these, welcoming the new faces. Said by anyone.
 
 ## green: villager
 
@@ -332,3 +334,25 @@ What the villagers say on the Town screen. One comment shows at a time, above th
 - I asked a prospector what they'd found. He just tapped his nose and winked.
 - Azurite fever has taken the town. Nobody talks about the weather anymore.
 - I've started looking at every rock I pass. Just in case.
+
+## newcomers
+
+- The ship's gone for settlers! I wonder what sort of folk they'll bring.
+- New neighbours within the week. I'd best patch the roof before they see it.
+- I hope the newcomers can play the fiddle. We could use a fiddler.
+- Fresh hands for the fields, fresh faces at the well. Can't come soon enough.
+- My daughter keeps running to the harbour to look for the sail. It's days away yet.
+- More settlers coming. More folk to keep the fires lit at night.
+- I've baked an extra loaf for whoever moves in next door.
+- They say the mainland's crowded. They'll love it here, vampires aside.
+- I'm counting the days till the ship's back. Don't laugh.
+- New blood for the town. The right kind, I mean.
+
+## arrivals
+
+- New faces in town! Lovely to see the place fill up.
+- Did you see the newcomers come ashore? Glad to have them.
+- Welcome, welcome! It's good to see new faces about.
+- The settlers have landed. The town feels younger already.
+- Strangers at the well this morning. Friends by supper, I hope.
+- So many new faces! I'll never learn all the names.

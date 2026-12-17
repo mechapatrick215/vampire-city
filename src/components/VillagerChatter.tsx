@@ -22,6 +22,10 @@ interface Props {
   nameFor?: (role: CrowdKind | null, female: boolean | null) => string | null;
   /** Man or woman for each villager in the crowd, where the sprite shows it. */
   female?: (boolean | null)[];
+  /** The ship is away fetching settlers. */
+  newcomers?: boolean;
+  /** Settlers landed today. */
+  arrivals?: boolean;
 }
 
 interface Saying {
@@ -35,12 +39,12 @@ interface Saying {
  * One villager at a time says something above their head: typed out letter by letter,
  * kept for 5 seconds, then a 15 second pause before the next. The speaker stops walking while talking.
  */
-export default function VillagerChatter({ mapRef, speakers, roles, color, today, news, nameFor, female }: Props) {
+export default function VillagerChatter({ mapRef, speakers, roles, color, today, news, nameFor, female, newcomers, arrivals }: Props) {
   const [say, setSay] = useState<Saying | null>(null);
   const [pos, setPos] = useState<{ left: number; top: number; tail: number; below: boolean } | null>(null);
   const box = useRef<HTMLDivElement>(null);
-  const live = useRef({ roles, color, today, news, nameFor, female });
-  live.current = { roles, color, today, news, nameFor, female };
+  const live = useRef({ roles, color, today, news, nameFor, female, newcomers, arrivals });
+  live.current = { roles, color, today, news, nameFor, female, newcomers, arrivals };
   const newsKey = news.map((n) => `${n.kind}:${n.change}`).join(',');
 
   useEffect(() => {
@@ -69,7 +73,7 @@ export default function VillagerChatter({ mapRef, speakers, roles, color, today,
       if (crowd.includes('coven')) topics.push('witches');
       if (crowd.includes('outpost')) topics.push('prospectors');
       const speaker = role && role !== 'coven' ? SPEAKER_FOR[role] : 'villager';
-      const line = pickComment(BOOK, speaker, { color: c, today: d, news: n, count, topics }, Math.random, recent);
+      const line = pickComment(BOOK, speaker, { color: c, today: d, news: n, count, topics, newcomers: live.current.newcomers, arrivals: live.current.arrivals }, Math.random, recent);
       if (!line) return;
       count++;
       recent.push(line.text);
@@ -103,7 +107,7 @@ export default function VillagerChatter({ mapRef, speakers, roles, color, today,
       setSay(null);
     };
     // Start over when the mood or the news changes; crowd changes are read live.
-  }, [color, today, newsKey, speakers]);
+  }, [color, today, newsKey, speakers, arrivals]);
 
   // Place the box above the speaker, kept inside the map.
   useLayoutEffect(() => {

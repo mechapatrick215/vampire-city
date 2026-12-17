@@ -15,7 +15,8 @@ import SettingsScreen from './screens/SettingsScreen';
 import RuleSheet from './components/RuleSheet';
 import CheckinPrompt from './components/CheckinPrompt';
 import MoraleSplash from './components/MoraleSplash';
-import { moraleNewsDue } from './engine/game';
+import ShipSplash from './components/ShipSplash';
+import { moraleNewsDue, shipNewsDue } from './engine/game';
 import VillageNamePrompt from './components/VillageNamePrompt';
 
 export type Tab = 'recap' | 'town' | 'build' | 'quests' | 'codex' | 'settings';
@@ -319,6 +320,9 @@ export default function App() {
         <VillageNamePrompt ctx={ctx} />
       ) : moraleNewsDue(game) ? (
         <MoraleSplash ctx={ctx} />
+      ) : shipNewsDue(game) ? (
+        // If morale changed the same day, the ship comes in after the morale cutscene is closed.
+        <ShipSplash ctx={ctx} />
       ) : (
         <CheckinPrompt ctx={ctx} />
       )}

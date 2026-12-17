@@ -1890,3 +1890,143 @@ textarea {
 .village-setting p {
   margin: 0;
 }
+
+/* ---------- selling azurite by ship ---------- */
+
+.sale .sale-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 4px 0 6px;
+}
+
+.stepper {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.stepper span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 64px;
+  justify-content: center;
+  font-family: var(--pixel);
+}
+
+.stepper img {
+  width: 18px;
+  height: 18px;
+  image-rendering: pixelated;
+}
+
+/* ---------- shuttering a building ---------- */
+
+.shutter-confirm {
+  margin-top: 6px;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel-2);
+}
+
+.shutter-confirm ul {
+  margin: 4px 0 8px;
+  padding-left: 18px;
+  font-size: 13px;
+}
+
+.btn.danger {
+  background: #8f2f2a;
+  color: #fbe9e6;
+}
+
+/* The town's buildings and villagers. Full size on the town map; shrunk into the middle of the region map. */
+.town-layer {
+  position: absolute;
+  inset: 0;
+}
+
+/* ---------- cutscenes: a framed picture with its card underneath ---------- */
+
+.cutscene {
+  width: min(100%, 380px);
+  max-height: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.cut-pic {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  min-height: 0;
+  flex: 1 1 auto;
+  object-fit: cover;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  box-shadow: 0 8px 24px #000a;
+  image-rendering: pixelated;
+}
+.cutscene .morale-card {
+  width: 100%;
+  flex-shrink: 0;
+  padding: 14px 14px;
+}
+.cutscene .morale-card h2 {
+  font-size: 20px;
+  margin: 2px 0 8px;
+}
+.cutscene .morale-card p {
+  margin-bottom: 9px;
+}
+.cutscene .morale-moons {
+  margin-bottom: 9px;
+}
+.morale-splash.ship {
+  background: radial-gradient(circle at 50% 35%, #23332ecc, #0b0d12f2 70%);
+}
+.ship-giver {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  text-align: left;
+  margin-bottom: 9px;
+}
+.ship-giver .portrait {
+  width: 48px;
+  height: 48px;
+  border-radius: 8px;
+  flex-shrink: 0;
+}
+.ship-giver b {
+  display: block;
+  font-family: var(--pixel);
+  color: var(--gold);
+  font-size: 13px;
+}
+.ship-giver i {
+  font-size: 13px;
+  line-height: 1.35;
+}
+.ship-gain {
+  display: flex;
+  justify-content: center;
+  gap: 16px;
+  font-weight: 700;
+}
+.ship-gain img {
+  width: 18px;
+  height: 18px;
+  vertical-align: -4px;
+  image-rendering: pixelated;
+}
+/* Keep the cutscene card clear of the tab bar. */
+.morale-splash:has(.cutscene) {
+  padding: 16px 16px calc(var(--tabbar) + 12px + env(safe-area-inset-bottom, 0px));
+}
+.cutscene .morale-card .small.muted {
+  font-size: 12px;
+}

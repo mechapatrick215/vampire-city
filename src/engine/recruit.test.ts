@@ -5,11 +5,14 @@ import {
   daysUntilSettlers,
   doBuild,
   doDismissIntro,
+  doDismissShip,
   doRecruit,
   introDue,
+  newFacesToday,
   newGame,
   nextIntro,
   offerContext,
+  shipNewsDue,
   shipAway,
   simulateNight,
   standIn,
@@ -59,24 +62,26 @@ describe('recruiting settlers', () => {
     expect(canRecruit(withMayor(500, 140), TUE).ok).toBe(true);
   });
 
-  it('brings the settlers on the morning a week later, with a pop-up from the captain', () => {
+  it('brings the settlers on the morning a week later, with the ship cutscene', () => {
     let g = doRecruit(withMayor(), TUE);
     g = tick(g, '2026-12-10'); // opened two days late: they still arrive
     expect(g.town.population).toBe(130);
     expect(g.recruit).toBeNull();
     expect(g.pending.events.some((e) => e.rule === 'recruit')).toBe(true);
-    g = doDismissIntro(g, 'mayor');
-    const intro = nextIntro(g, '2026-12-10');
-    expect(intro?.giver).toBe('captain');
-    expect(intro?.heading).toBe('New settlers have arrived');
-    expect(intro?.lines?.[0]).toContain('10 new settlers');
-    g = doDismissIntro(g, 'captain');
-    expect(introDue(g, '2026-12-10')).toBeNull();
-    // A second voyage gets its own pop-up.
+    const news = shipNewsDue(g);
+    expect(news).toMatchObject({ kind: 'recruit', date: '2026-12-10', heading: 'New settlers have arrived', gain: '+10 villagers', newFaces: true });
+    expect(news?.lines[0]).toContain('10 new settlers');
+    expect(newFacesToday(g, '2026-12-10')).toBe(true);
+    expect(newFacesToday(g, '2026-12-11')).toBe(false);
+    g = doDismissShip(g);
+    expect(shipNewsDue(g)).toBeNull();
+    // The captain's arrival is in the cutscene now, not a questgiver pop-up.
+    expect(introDue(doDismissIntro(g, 'mayor'), '2026-12-10')).toBeNull();
+    // A second voyage gets its own cutscene.
     g = doRecruit(g, '2026-12-10');
     g = tick(g, '2026-12-17');
     expect(g.town.population).toBe(140);
-    expect(introDue(g, '2026-12-17')).toBe('captain');
+    expect(shipNewsDue(g)?.date).toBe('2026-12-17');
   });
 
   it('only lands as many as the dwellings hold; the rest stay aboard', () => {
@@ -84,7 +89,7 @@ describe('recruiting settlers', () => {
     g = { ...g, town: { ...g.town, population: 146 } };
     g = tick(g, NEXT_TUE);
     expect(g.town.population).toBe(150);
-    expect(nextIntro(doDismissIntro(g, 'mayor'), NEXT_TUE)?.lines?.join(' ')).toContain('6 more had to stay aboard');
+    expect(shipNewsDue(g)?.lines.join(' ')).toContain('6 more had to stay aboard');
   });
 
   it('still arrives after a fall', () => {

@@ -31,7 +31,7 @@ export const RULE_TEXT: Record<RuleKey, { title: string; body: string }> = {
   sunday: { title: 'Sunday', body: 'The quest week runs Sunday to Saturday. Sunday workouts earn gold and count toward the week that starts that day.' },
   disuse: {
     title: 'Disuse (15:1 rule)',
-    body: 'After each night, if there are fewer than 15 villagers per active building (not counting dwellings), there is a 50% chance one building falls into disuse. Restore it for 40 gold.',
+    body: 'After each night, if there are fewer than 15 villagers per active building (not counting dwellings), there is a 50% chance one building falls into disuse. You can also shutter a special building, the Coven or the Prospector’s Outpost yourself from the Town map. A disused building does nothing: no effect, no quests, no trade for its villagers, and it doesn’t count toward the 30 villagers needed per special building. Reopen it for 40 gold, as long as the town has the villagers for one more special building in use (the Coven and the Outpost need no room).',
   },
   'dwelling-disuse': {
     title: 'Dwelling disuse',
@@ -54,11 +54,11 @@ export const RULE_TEXT: Record<RuleKey, { title: string; body: string }> = {
   },
   azurite: {
     title: 'Azurite',
-    body: 'Rare blue stone. Mine quests pay 1, 2 or 3, and the Prospector’s Outpost has a 10% chance each day of bringing back 1. The witches of the Coven take 1 azurite as their fee, and hunt better for it (75% instead of 50%). A fall loses it all.',
+    body: 'Rare blue stone. Mine quests pay 1, 2 or 3, and the Prospector’s Outpost has a 10% chance each day of bringing back 1. The witches of the Coven take 1 azurite as their fee, and hunt better for it (75% instead of 50%). Once the town has had azurite, Captain Hargrave will sell it on the mainland: choose how many, 200 gold each, paid when the ship comes back 7 days later. The ship makes one voyage at a time, so it can’t fetch settlers while it’s away. A fall loses the azurite in store, but gold from a sale still arrives.',
   },
   coven: {
     title: 'The Witch’s Coven',
-    body: 'The first time the town drops below 80 villagers, a witch comes to town and the Coven (150 gold) appears in the build menu. Once built it never falls into disuse, survives a fall, and does not count toward the 30 villagers needed per special building. Settlers are wary of witches: while the Coven stands, recruiting costs 200 gold instead of 100.',
+    body: 'The first time the town drops below 80 villagers, a witch comes to town and the Coven (150 gold) appears in the build menu. Once built it never falls into disuse on its own, survives a fall, and does not count toward the 30 villagers needed per special building. Settlers are wary of witches: while the Coven is open, recruiting costs 200 gold instead of 100. Shutter it from the Town map and the witches leave, can’t be hired, and recruiting is back to 100 gold.',
   },
   witches: {
     title: 'Hiring witches',
@@ -66,7 +66,7 @@ export const RULE_TEXT: Record<RuleKey, { title: string; body: string }> = {
   },
   outpost: {
     title: 'The Prospector’s Outpost',
-    body: 'The first time the town reaches 120 villagers, Otho brings news of azurite in the hills and the Prospector’s Outpost (100 gold) appears in the build menu. Once built, each day has a 10% chance that the prospectors bring back 1 azurite, counted when you next open the app. It never falls into disuse, survives a fall, and does not count toward the 30 villagers needed per special building.',
+    body: 'The first time the town reaches 120 villagers, Otho brings news of azurite in the hills and the Prospector’s Outpost (100 gold) appears in the build menu. Once built, each day has a 10% chance that the prospectors bring back 1 azurite, counted when you next open the app. It never falls into disuse on its own, survives a fall, and does not count toward the 30 villagers needed per special building. Shuttered, the prospectors stop going out.',
   },
   records: {
     title: 'Village records',
@@ -79,7 +79,7 @@ export const RULE_TEXT: Record<RuleKey, { title: string; body: string }> = {
   },
   recruit: {
     title: 'Recruiting settlers',
-    body: 'Once Mayor Voss has taken office, the build menu offers a recruiting voyage: 100 gold for 10 settlers (200 gold once the Witch’s Coven stands, since settlers are wary of witches). Captain Hargrave sails the next day and comes back 7 days after you pay. Only one voyage at a time, and only if the dwellings have room for 10 more when you pay. If the town is fuller when the ship returns, the settlers who don\'t fit stay aboard. While the ship is away, the mayor gives the morning report and posts the captain\'s quests.',
+    body: 'Once Mayor Voss has taken office, the build menu offers a recruiting voyage: 100 gold for 10 settlers (200 gold once the Witch’s Coven stands, since settlers are wary of witches). Captain Hargrave sails the next day and comes back 7 days after you pay. Only one voyage at a time (the ship can’t recruit while it’s away selling azurite), and only if the dwellings have room for 10 more when you pay. If the town is fuller when the ship returns, the settlers who don\'t fit stay aboard. While the ship is away, the mayor gives the morning report and posts the captain\'s quests.',
   },
   morale: {
     title: 'Morale',

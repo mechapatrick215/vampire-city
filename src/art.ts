@@ -44,6 +44,9 @@ export function roleSprite(kind: CrowdKind, i: number): { src: string; standIn: 
 
 const hasArt = (file: string) => manifest.files.includes(file);
 
+/** A cutscene picture (vc_cut_*), or null until it is drawn. */
+export const cutscene = (file: string): string | null => (hasArt(file) ? art(file) : null);
+
 /** Until their pictures are drawn, the Coven borrows the Apothecary and the Prospector's Outpost a dwelling. */
 const STAND_IN: Partial<Record<Building['kind'], string>> = { coven: 'vc_bldg_apothecary_disused', outpost: 'vc_bldg_dwelling_c_disused' };
 
@@ -54,7 +57,7 @@ export function activeArt(kind: Building['kind']): string {
   return art(hasArt(file) || !STAND_IN[kind] ? file : STAND_IN[kind]!);
 }
 
-/** `shipAway`: the captain's ship is off fetching settlers, so the dock stands empty. */
+/** `shipAway`: the captain's ship is off at sea (settlers or azurite), so the dock stands empty. */
 export function buildingArt(b: Building, town: Town, shipAway = false): string {
   const v = b.variant || 'a';
   switch (b.kind) {
@@ -68,8 +71,11 @@ export function buildingArt(b: Building, town: Town, shipAway = false): string {
       if (b.status === 'ruin') return art(`vc_ruin_dwelling_${v}`);
       return art(b.status === 'disused' ? `vc_bldg_dwelling_${v}_disused` : `vc_bldg_dwelling_${v}`);
     case 'mine':
+      return activeArt(b.kind);
     case 'coven':
     case 'outpost':
+      // Shuttered: the boarded-up picture once it is drawn.
+      if (b.status !== 'active' && hasArt(`vc_bldg_${b.kind}_disused`)) return art(`vc_bldg_${b.kind}_disused`);
       return activeArt(b.kind);
     default:
       if (b.status === 'ruin') return art(`vc_ruin_${b.kind}_base`);

@@ -1,9 +1,11 @@
 import { useState } from 'react';
 import type { Ctx } from '../App';
 import { activeArt, buildingArt, ICON } from '../art';
+import AzuriteSale from '../components/AzuriteSale';
 import Portrait from '../components/Portrait';
 import StatBar from '../components/StatBar';
 import {
+  azuriteKnown,
   canHireWitches,
   canRecruit,
   covenOpen,
@@ -20,7 +22,7 @@ import {
   type WitchPay,
 } from '../engine/game';
 import { BUILDING_INFO, buildCost, RULES, SPECIALS } from '../engine/rules';
-import { activeSpecials, canBuild, hasBuilt } from '../engine/town';
+import { activeSpecials, canBuild, canRestore, hasActive } from '../engine/town';
 import type { BuildKind } from '../engine/types';
 
 export default function BuildScreen({ ctx }: { ctx: Ctx }) {
@@ -47,31 +49,16 @@ export default function BuildScreen({ ctx }: { ctx: Ctx }) {
         </button>
       )}
 
-      {hasBuilt(t, 'coven') && <WitchCard ctx={ctx} />}
+      {(hasActive(t, 'coven') || ctx.game.witches) && <WitchCard ctx={ctx} />}
       {mayorHere(ctx.game, ctx.today) && <RecruitCard ctx={ctx} />}
+      {azuriteKnown(ctx.game) && <SaleCard ctx={ctx} />}
 
       {broken.length > 0 && (
         <section>
           <h2 className="subtitle">Restore ({RULES.restoreCost} gold each)</h2>
           <ul className="cards">
             {broken.map((b) => (
-              <li key={b.id} className="card">
-                <img src={buildingArt(b, t)} alt="" className={b.status} />
-                <div className="card-body">
-                  <h3>
-                    {BUILDING_INFO[b.kind].name} <span className={`tag ${b.status}`}>{b.status}</span>
-                  </h3>
-                  <p className="muted">{BUILDING_INFO[b.kind].effect}</p>
-                </div>
-                <button
-                  className="btn buy"
-                  disabled={t.gold < RULES.restoreCost}
-                  onClick={() => ctx.update((g) => doRestore(g, b.id, ctx.today)) && ctx.toast(`${BUILDING_INFO[b.kind].name} restored.`)}
-                >
-                  <img src={ICON.coin} alt="" />
-                  {RULES.restoreCost}
-                </button>
-              </li>
+              <RestoreCard key={b.id} ctx={ctx} id={b.id} />
             ))}
           </ul>
         </section>
@@ -112,7 +99,7 @@ export default function BuildScreen({ ctx }: { ctx: Ctx }) {
           <div className="sheet" role="dialog" aria-modal="true" aria-label="Build the Witch’s Coven?" onClick={(e) => e.stopPropagation()}>
             <h3>Build the Witch’s Coven?</h3>
             <p>Witches make recruiting harder. Some settlers are uncomfortable with abilities they consider unnatural, so while the Coven stands, recruiting settlers costs {RULES.recruitCostWithCoven} gold instead of {RULES.recruitCost}.</p>
-            <p className="muted">The Coven can never be taken down: it stays through disuse and even a fall.</p>
+            <p className="muted">The Coven never falls into disuse on its own and stays through a fall. You can shutter it from the Town map if you change your mind.</p>
             <div className="row">
               <button className="btn ghost" onClick={() => setWarnCoven(false)}>
                 Not now
@@ -135,6 +122,51 @@ export default function BuildScreen({ ctx }: { ctx: Ctx }) {
   );
 }
 
+/** A disused building or a ruin, brought back for 40 gold. Disused specials need room under the building limit. */
+function RestoreCard({ ctx, id }: { ctx: Ctx; id: string }) {
+  const t = ctx.game.town;
+  const b = t.buildings.find((x) => x.id === id)!;
+  const check = canRestore(t, id);
+  return (
+    <li className="card">
+      <img src={buildingArt(b, t)} alt="" className={b.status} />
+      <div className="card-body">
+        <h3>
+          {BUILDING_INFO[b.kind].name} <span className={`tag ${b.status}`}>{b.status}</span>
+        </h3>
+        <p className="muted">{BUILDING_INFO[b.kind].effect}</p>
+        {!check.ok && !check.noGold && <p className="small">{check.reason}</p>}
+      </div>
+      <button
+        className="btn buy"
+        disabled={!check.ok}
+        onClick={() => ctx.update((g) => doRestore(g, b.id, ctx.today)) && ctx.toast(`${BUILDING_INFO[b.kind].name} restored.`)}
+      >
+        <img src={ICON.coin} alt="" />
+        {RULES.restoreCost}
+      </button>
+    </li>
+  );
+}
+
+/** Captain Hargrave carries azurite to the mainland to sell. Offered once the town has had azurite. */
+function SaleCard({ ctx }: { ctx: Ctx }) {
+  return (
+    <section>
+      <h2 className="subtitle">Sell azurite</h2>
+      <ul className="cards">
+        <li className="card recruit">
+          <Portrait id="captain" />
+          <div className="card-body">
+            <h3>Send azurite to the mainland</h3>
+            <AzuriteSale ctx={ctx} />
+          </div>
+        </li>
+      </ul>
+    </section>
+  );
+}
+
 /** The mayor's recruiting voyage: pay once, settlers arrive a week later. Shows the countdown while the ship is away. */
 function RecruitCard({ ctx }: { ctx: Ctx }) {
   const g = ctx.game;
@@ -152,13 +184,15 @@ function RecruitCard({ ctx }: { ctx: Ctx }) {
               <p className="countdown">
                 The ship is away. {g.recruit.count} new settlers arrive {days === 0 ? 'today' : days === 1 ? 'tomorrow' : `in ${days} days`}.
               </p>
+            ) : g.sale ? (
+              <p className="muted">The ship is away selling azurite. It can sail for settlers once it is back.</p>
             ) : (
               <p className="muted">
                 Captain Hargrave sails to the mainland and comes back with {RULES.recruitCount} villagers in {RULES.recruitDays} days.
-                {hasBuilt(g.town, 'coven') && ' Settlers are wary of the Coven, so it costs more.'}
+                {hasActive(g.town, 'coven') && ' Settlers are wary of the Coven, so it costs more.'}
               </p>
             )}
-            {!check.ok && !check.noGold && !g.recruit && <p className="small">{check.reason}</p>}
+            {!check.ok && !check.noGold && !g.recruit && !g.sale && <p className="small">{check.reason}</p>}
             <button className="link small" onClick={() => ctx.showRule('recruit')}>
               How recruiting works
             </button>

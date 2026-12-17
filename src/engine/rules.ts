@@ -6,7 +6,7 @@ export const RULES = {
   perDwellingCap: 50,
   /** Gold to build each kind of building. */
   buildCosts: { library: 50, watchtower: 75, dwelling: 100, trainingyard: 125, apothecary: 125, temple: 150, mine: 250, coven: 150, outpost: 100 } as Record<BuildKind, number>,
-  /** Villagers needed per special building: the Nth special needs N times this. Restoring is never gated. */
+  /** Villagers needed per special building in use: the Nth needs N times this. Reopening a disused one needs room too; ruins don't. */
   popPerSpecial: 30,
   /** Villagers needed before the Mine can be raised. */
   minePopulation: 200,
@@ -29,6 +29,11 @@ export const RULES = {
   recruitDays: 7,
   /** Recruiting costs this much once the Coven stands: settlers are wary of witches. */
   recruitCostWithCoven: 200,
+  /** Selling azurite on the mainland: gold per stone, days the ship is away. */
+  azuriteGold: 200,
+  saleDays: 7,
+  /** The town map gives way to the map of the whole region once the town has had this many villagers. */
+  regionAt: 120,
   /** The witch comes the first time the town drops below this many villagers. */
   covenBelow: 80,
   /** Otho announces the azurite in the hills the first time the town reaches this many villagers. */
@@ -86,6 +91,10 @@ export const isLasting = (k: string): k is LastingKind => (LASTING as string[]).
 
 export const SPECIALS: SpecialKind[] = ['watchtower', 'temple', 'apothecary', 'trainingyard', 'library'];
 
+/** Buildings the player can shutter from the Town map (and reopen for 40 gold). Not the Mine, dwellings or the starting buildings. */
+export const SHUTTERABLE: BuildingKind[] = [...SPECIALS, 'coven', 'outpost'];
+export const canShutterKind = (k: BuildingKind) => SHUTTERABLE.includes(k);
+
 export const BUILDING_INFO: Record<BuildingKind, { name: string; effect: string }> = {
   watchtower: { name: 'Watchtower', effect: '25% chance to halve vampire losses on a bad night. Offers weight-loss quests.' },
   temple: { name: 'Temple', effect: '50% chance a red night counts as amber for vampires. Offers holy-book quests.' },
@@ -95,14 +104,14 @@ export const BUILDING_INFO: Record<BuildingKind, { name: string; effect: string 
   mine: { name: 'Mine', effect: 'The old azurite mine. Never falls into disuse and survives a fall. Otho offers mine quests that pay azurite.' },
   coven: {
     name: 'Witch’s Coven',
-    effect: 'Hire witches to hunt vampires, for gold or azurite. Settlers are wary of witches: recruiting costs 200 gold. Never falls into disuse and survives a fall.',
+    effect: 'Hire witches to hunt vampires, for gold or azurite. Settlers are wary of witches: recruiting costs 200 gold. Never falls into disuse on its own and survives a fall.',
   },
   outpost: {
     name: 'Prospector’s Outpost',
-    effect: 'Prospectors search the hills: each day a 10% chance they bring back 1 azurite. Never falls into disuse and survives a fall.',
+    effect: 'Prospectors search the hills: each day a 10% chance they bring back 1 azurite. Never falls into disuse on its own and survives a fall.',
   },
   dwelling: { name: 'Dwelling', effect: 'Room for 50 more villagers. You can build one more than your villagers need.' },
-  dock: { name: 'Dock', effect: 'Where the settlers landed.' },
+  dock: { name: 'Dock', effect: 'Where the settlers landed, and where Captain Hargrave’s ship ties up.' },
   townhall: { name: 'Town Hall', effect: 'The heart of the settlement.' },
   forestedge: { name: 'Forest Edge', effect: 'The dark woods. Watch it after bad nights.' },
 };
