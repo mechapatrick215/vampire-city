@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MAX_CELL_W, graveLayout } from './graveyard';
+import { HEADROOM, MAX_CELL_W, graveLayout } from './graveyard';
 
 describe('graveLayout', () => {
   it('has room for every stone and stays inside the box', () => {
@@ -7,7 +7,7 @@ describe('graveLayout', () => {
       const g = graveLayout(n, 250, 150);
       expect(g.cols * g.rows).toBeGreaterThanOrEqual(n);
       expect(g.cols * g.cellW).toBeLessThanOrEqual(250 + 1e-6);
-      expect(g.rows * g.cellH).toBeLessThanOrEqual(150 + 1e-6);
+      expect((g.rows + HEADROOM) * g.cellH).toBeLessThanOrEqual(150 + 1e-6);
     }
   });
 

@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import manifest from '../art-manifest.json';
 import { art } from '../art';
-import { graveLayout, stoneFor, wobble } from '../engine/graveyard';
+import { GROUND, HEADROOM, MAX_CELL_W, STONE_BASE, STONE_H, graveLayout, stoneFor, wobble } from '../engine/graveyard';
 import { shortDate } from '../engine/roster';
 import type { LostVillager } from '../engine/types';
 import './graveyard.css';
@@ -40,7 +40,7 @@ function StandInStone({ kind, fresh }: { kind: number; fresh: boolean }) {
 
 /**
  * The Town Hall's record of the lost, drawn as a graveyard: one stone per villager the vampires took,
- * oldest first. The box never changes size; the stones shrink to fit as it fills. Tap a stone to read it.
+ * oldest first, one per dirt plot. The box never changes size; the plots and stones shrink to fit as it fills. Tap a stone to read it.
  */
 export function Graveyard({ lost }: { lost: LostVillager[] }) {
   const boxRef = useRef<HTMLDivElement>(null);
@@ -62,9 +62,16 @@ export function Graveyard({ lost }: { lost: LostVillager[] }) {
   const g = graveLayout(n, size.w - pad * 2, size.h - pad * 2);
   const lastDied = n ? lost.reduce((m, d) => (d.died > m ? d.died : m), lost[0].died) : '';
   const picked = open !== null ? lost[open] : null;
-  // a grid narrower than the box sits in the middle of it
-  const offX = (size.w - g.cols * g.cellW) / 2;
-  const offY = (size.h - g.rows * g.cellH) / 2;
+  // a grid narrower than the box sits in the middle of it; the top row's stones need a little room above
+  const pitch = g.cols ? g.cellW : MAX_CELL_W;
+  const offX = (size.w - g.cols * pitch) / 2;
+  const offY = (size.h - (g.rows + HEADROOM) * pitch) / 2 + HEADROOM * pitch;
+  // the ground tile is scaled and slid so its dirt plots fall exactly under the grid's cells
+  const ground = {
+    backgroundImage: `url(${art('vc_tile_graveyard')})`,
+    backgroundSize: `${GROUND.plotsPerTile * pitch}px`,
+    backgroundPosition: `${offX + (0.5 - GROUND.plotX) * pitch}px ${offY + (0.5 - GROUND.plotY) * pitch}px`,
+  };
 
   return (
     <div className="lost">
@@ -73,12 +80,11 @@ export function Graveyard({ lost }: { lost: LostVillager[] }) {
         <span className="muted">{n ? `${n} taken by the vampires` : 'Nobody yet. Keep it that way.'}</span>
       </div>
       <div ref={boxRef} className="graveyard" onClick={() => setOpen(null)}>
+        {size.w > 0 && <div className="ground" style={ground} aria-hidden="true" />}
         {g.cols > 0 &&
           lost.map((d, i) => {
             const col = i % g.cols;
             const row = Math.floor(i / g.cols);
-            const jx = wobble(i) * g.cellW * 0.08;
-            const jy = wobble(i, 1) * g.cellH * 0.06;
             const fresh = d.died === lastDied;
             const kind = Math.abs(Math.round(wobble(i, 2) * 10)) % 4 === 0 ? 1 : 0;
             return (
@@ -86,10 +92,11 @@ export function Graveyard({ lost }: { lost: LostVillager[] }) {
                 key={i}
                 className={`stone${open === i ? ' open' : ''}${fresh ? ' fresh' : ''}`}
                 style={{
-                  left: offX + col * g.cellW + g.cellW * 0.1 + jx,
-                  top: offY + row * g.cellH + g.cellH * 0.08 + jy,
-                  width: g.cellW * 0.8,
-                  height: g.cellH * 0.84,
+                  // one stone per plot, standing at the head of the grave
+                  left: offX + col * pitch + pitch * 0.1,
+                  top: offY + row * pitch + pitch * (STONE_BASE - STONE_H),
+                  width: pitch * 0.8,
+                  height: pitch * STONE_H,
                   zIndex: row + 1,
                 }}
                 onClick={(e) => {

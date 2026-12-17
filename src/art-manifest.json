@@ -68,7 +68,8 @@
     "vc_sprite_scholars_sheet",
     "vc_sprite_villagers2_sheet",
     "vc_sprite_watchmen_sheet",
-    "vc_sprite_witches_sheet"
+    "vc_sprite_witches_sheet",
+    "vc_tile_graveyard"
   ],
   "men": 21,
   "women": 12,
