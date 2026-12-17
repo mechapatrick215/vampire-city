@@ -61,6 +61,8 @@ export interface Villager {
   job: string;
   /** Local date they arrived. */
   arrived: string;
+  /** Their two story sentences, as "category:index". Missing in older saves until the game next opens. */
+  story?: string[];
 }
 
 /** A villager named in the morning recap. */

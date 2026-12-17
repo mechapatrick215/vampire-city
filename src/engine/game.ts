@@ -22,7 +22,7 @@ import { addDays, dayOfWeek, localDate, questWeekFor } from './time';
 import { build, hasActive, hasBuilt, newTown, populationCap, restore } from './town';
 import { chance, makeRng } from './rng';
 import { PROSPECT_INTRO, PROSPECT_INTRO_AGAIN } from './intros';
-import { addVillagers, redateRoster, syncRoster } from './roster';
+import { addVillagers, ensureStories, redateRoster, syncRoster } from './roster';
 import { MORALE_NIGHTS, moraleFor } from './morale';
 import type { BodyRecord, BuildKind, GameState, VillageRecords, WitchHunt, GiverId, GiverIntro, NightLog, QuestOffer, QuestType, Recap, RecapEvent, SleepRecord, SpecialKind, WorkoutRecord } from './types';
 
@@ -119,6 +119,7 @@ function ensureRoster(state: GameState, today: string): void {
     redateRoster(t, state.recaps, landed);
     t.rosterDated = true;
   }
+  ensureStories(t);
 }
 
 /** Older saves get morale from the nights they remember, starting from medium, with no splash screen. */

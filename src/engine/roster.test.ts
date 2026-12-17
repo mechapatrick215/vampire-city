@@ -46,6 +46,30 @@ describe('villager roster', () => {
     }
   });
 
+  it('no two living villagers share a pair of story details, even in a big town', () => {
+    const t = newTown();
+    t.roster = [];
+    addVillagers(t, 300, DAY);
+    const pairs = t.roster.map((v) => v.story!.join('+'));
+    expect(new Set(pairs).size).toBe(300);
+    // the first hundred use every physical feature before repeating any sentence much
+    const first = t.roster.slice(0, 100).flatMap((v) => v.story!);
+    const counts = new Map<string, number>();
+    for (const k of first) counts.set(k, (counts.get(k) ?? 0) + 1);
+    expect(Math.max(...counts.values())).toBeLessThanOrEqual(2);
+    expect(new Set(first.filter((k) => k.startsWith('feature:'))).size).toBeGreaterThanOrEqual(40);
+    // beards and bald heads are for men only
+    for (const v of t.roster) if (v.female) expect(villagerStory(v)).not.toMatch(/beard|bald/);
+  });
+
+  it('older saves get stories when the game opens', () => {
+    const g = newGame(now, DAY);
+    for (const v of g.town.roster!) delete v.story;
+    const r = tick(g, DAY).town.roster!;
+    expect(r.every((v) => v.story?.length === 2)).toBe(true);
+    expect(new Set(r.map((v) => v.story!.join('+'))).size).toBe(r.length);
+  });
+
   it('green-night newcomers join the roster with that date', () => {
     const t = newTown();
     addVillagers(t, 100, '2026-12-01');
