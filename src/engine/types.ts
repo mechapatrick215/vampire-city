@@ -306,8 +306,6 @@ export interface GameState {
   witches?: WitchHunt | null;
   /** The village's name, asked on first launch (and once from older saves). */
   villageName?: string;
-  /** True once the roster's arrival dates are right. Rosters made for older saves first dated everyone to the landing. */
-  rosterDated?: boolean;
   /** Records across the whole game, falls included. Missing in older saves until the game next opens. */
   records?: VillageRecords;
   /** The morale splash screen: shown once, the next time the app opens after morale changes. */

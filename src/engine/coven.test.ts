@@ -232,48 +232,6 @@ describe('prospectors and witches in town', () => {
   });
 });
 
-describe('roster arrival dates', () => {
-  it('re-dates villagers a pre-roster save named all at once, from the morning recaps', async () => {
-    const { redateBackfilled } = await import('./game');
-    const { syncRoster } = await import('./roster');
-    const landed = '2026-11-28';
-    let g = newGame(new Date('2026-11-28T12:00:00Z'), landed);
-    const recap = (date: string, popBefore: number, popAfter: number) => ({
-      id: `night-${date}`, date, workoutMinutes: 0, goldEarned: 0, popBefore, popAfter, vampBefore: 0, vampAfter: 0,
-      vampiresHidden: true, events: [], dialogue: '', seen: true,
-    });
-    // Two green nights (+2 each), then 10 settlers from the ship before the 15th, then a night that lost 3.
-    g.recaps.push(recap('2026-12-01', 100, 102), recap('2026-12-02', 102, 104), recap('2026-12-15', 114, 111));
-    // A save from before the roster: no roster at all, no rosterDated flag.
-    g = { ...g, town: { ...g.town, population: 111, roster: undefined, lost: undefined }, rosterDated: undefined };
-    g = tick(g, '2026-12-17');
-    const dates = g.town.roster!.map((v) => v.arrived);
-    expect(dates).toHaveLength(111);
-    expect(dates.filter((d) => d === '2026-12-15').length).toBeGreaterThan(5);
-    expect(dates.filter((d) => d === landed).length).toBeGreaterThan(80);
-    expect(g.rosterDated).toBe(true);
-
-    // A roster made the old way (everyone on the landing date) is repaired once; villagers named since keep their date.
-    const old = structuredClone(g);
-    for (const v of old.town.roster!) v.arrived = landed;
-    old.rosterDated = undefined;
-    old.town.population += 2;
-    syncRoster(old.town, '2026-12-17');
-    const fixed = tick(old, '2026-12-17');
-    const again = fixed.town.roster!.map((v) => v.arrived);
-    expect(again.filter((d) => d === '2026-12-17')).toHaveLength(2);
-    expect(again.filter((d) => d === '2026-12-15').length).toBeGreaterThan(5);
-    // It doesn't run again.
-    expect(tick(fixed, '2026-12-18').town.roster).toEqual(fixed.town.roster);
-
-    // A new game's roster is right from the start and is left alone.
-    const fresh = newGame(new Date('2026-11-28T12:00:00Z'), landed);
-    expect(fresh.rosterDated).toBe(true);
-    redateBackfilled(fresh, landed, '2026-12-17');
-    expect(fresh.town.roster!.every((v) => v.arrived === landed)).toBe(true);
-  });
-});
-
 describe('villager talk about witches and prospectors', () => {
   it('has lines for both and mixes them in only while they are in town', async () => {
     const { parseComments, pickComment } = await import('./chatter');
