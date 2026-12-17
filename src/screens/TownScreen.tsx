@@ -12,7 +12,7 @@ import { makeRng } from '../engine/rng';
 import type { Building, SpecialKind } from '../engine/types';
 import { LostRecord, Roster } from '../components/Roster';
 import { rosterRoles } from '../engine/roster';
-import { crowdSize, ROLES, villagerRoles } from '../engine/villagers';
+import { crowdRoles, crowdSize, ROLES } from '../engine/villagers';
 
 /**
  * Where buildings stand on the day map, as % of the map (x = centre, y = bottom edge).
@@ -71,9 +71,10 @@ export default function TownScreen({ ctx }: { ctx: Ctx }) {
   const villagers = useMemo(() => {
     const n = crowdSize(t.population);
     const rng = makeRng(`villagers:${n}`);
-    const roles = villagerRoles(t, n);
+    // The villagers, then the Coven's witches (who aren't villagers and aren't on the roster).
+    const roles = crowdRoles(t, n);
     let ordinary = 0;
-    return Array.from({ length: n }, (_, i) => {
+    return Array.from({ length: roles.length }, (_, i) => {
       const role = roles[i];
       // ordinary villagers are counted on their own so they alternate man, woman, man ...
       const look = role ? roleSprite(role, i) : { src: villagerSprite(ordinary++), standIn: false };

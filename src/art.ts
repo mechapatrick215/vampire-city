@@ -1,6 +1,6 @@
 import manifest from './art-manifest.json';
 import { GIVERS } from './engine/givers';
-import type { Building, Color, GiverId, SpecialKind, Town } from './engine/types';
+import type { Building, Color, CrowdKind, GiverId, Town } from './engine/types';
 import { ROLES } from './engine/villagers';
 
 export const art = (name: string) => `/art/${name}.webp`;
@@ -28,15 +28,17 @@ export function villagerSprite(i: number): string {
   return list[(Math.floor(i / 2) * 5) % list.length];
 }
 
-const roleCounts: Partial<Record<SpecialKind, number>> = (manifest as { roles?: Partial<Record<SpecialKind, number>> }).roles ?? {};
+const roleCounts: Partial<Record<CrowdKind, number>> = (manifest as { roles?: Partial<Record<CrowdKind, number>> }).roles ?? {};
 
 /**
  * The picture for the i-th villager of a building's type (priest, fighter ...).
  * Until the real sprite sheet is added, an ordinary villager stands in, tinted by CSS (class `role-<kind>`).
  */
-export function roleSprite(kind: SpecialKind, i: number): { src: string; standIn: boolean } {
+export function roleSprite(kind: CrowdKind, i: number): { src: string; standIn: boolean } {
   const n = roleCounts[kind] ?? 0;
   if (n > 0) return { src: art(`${ROLES[kind].file}_${i % n}`), standIn: false };
+  // Witches stand in as townswomen; the others as any villager.
+  if (kind === 'coven') return { src: WOMEN[(i * 3 + 2) % WOMEN.length], standIn: true };
   return { src: villagerSprite(i), standIn: true };
 }
 

@@ -1,7 +1,7 @@
 import { BUILDING_INFO } from './rules';
 import { addDays, dayOfWeek, DAY_NAMES } from './time';
 import type { Rng } from './rng';
-import type { BuildingKind, Color, GameState, SpecialKind, TownNews } from './types';
+import type { BuildingKind, Color, GameState, RoleKind, TownNews } from './types';
 
 /**
  * Villager comments on the Town screen. The lines themselves live in `src/content/villager-comments.md`;
@@ -11,12 +11,15 @@ import type { BuildingKind, Color, GameState, SpecialKind, TownNews } from './ty
 export type Speaker = 'villager' | 'priest' | 'fighter' | 'watchman' | 'scholar' | 'herbalist';
 export type NewsChange = TownNews['change'];
 
-export const SPEAKER_FOR: Record<SpecialKind, Speaker> = {
+export const SPEAKER_FOR: Record<RoleKind, Speaker> = {
   temple: 'priest',
   trainingyard: 'fighter',
   watchtower: 'watchman',
   library: 'scholar',
   apothecary: 'herbalist',
+  // Miners and prospectors have no lines of their own yet: they talk like any villager.
+  mine: 'villager',
+  outpost: 'villager',
 };
 
 export const SPEAKERS: Speaker[] = ['villager', 'priest', 'fighter', 'watchman', 'scholar', 'herbalist'];
@@ -28,11 +31,17 @@ export interface CommentBook {
   mood: Record<string, string[]>;
   sunday: string[];
   news: Record<NewsChange, string[]>;
+  /** Talk about who is in town: the Coven's witches, the prospectors. */
+  town: Record<TownTopic, string[]>;
 }
+
+/** Things in town the villagers talk about while they're there. */
+export type TownTopic = 'witches' | 'prospectors';
+export const TOWN_TOPICS: TownTopic[] = ['witches', 'prospectors'];
 
 /** Read the comments file: `## heading` starts a section, `- line` is a comment. Everything else is ignored. */
 export function parseComments(text: string): CommentBook {
-  const book: CommentBook = { mood: {}, sunday: [], news: { built: [], disused: [], restored: [] } };
+  const book: CommentBook = { mood: {}, sunday: [], news: { built: [], disused: [], restored: [] }, town: { witches: [], prospectors: [] } };
   let current: string[] | null = null;
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.trim();
@@ -43,6 +52,7 @@ export function parseComments(text: string): CommentBook {
       if (speaker && (COLORS as string[]).includes(color) && (SPEAKERS as string[]).includes(speaker)) current = book.mood[`${color}:${speaker}`] ??= [];
       else if (key === 'sunday') current = book.sunday;
       else if ((NEWS as string[]).includes(key)) current = book.news[key as NewsChange];
+      else if ((TOWN_TOPICS as string[]).includes(key)) current = book.town[key as TownTopic];
       else current = null;
       continue;
     }
@@ -81,17 +91,21 @@ export interface ChatContext {
   news: TownNews[];
   /** How many comments have been said since the Town screen opened. */
   count: number;
+  /** Who is walking the town that the villagers might talk about. */
+  topics?: TownTopic[];
 }
 
 export interface Comment {
   text: string;
   /** Why this line was chosen, for tests and debugging. */
-  kind: 'mood' | 'sunday' | NewsChange;
+  kind: 'mood' | 'sunday' | NewsChange | TownTopic;
 }
 
 /** On Sundays every other comment is about rest (the 1st, 3rd, 5th ...); the others are ordinary. */
 /** Chance that a comment is building news, after the first one (the first is always news if there is any). */
 export const NEWS_SHARE = 0.35;
+/** Chance that a comment is about the witches or the prospectors, while they are in town. */
+export const TOPIC_SHARE = 0.25;
 
 /**
  * Pick what a speaker says. `recent` holds lines said lately, which are avoided while others remain.
@@ -111,6 +125,11 @@ export function pickComment(book: CommentBook, speaker: Speaker, ctx: ChatContex
     const n = ctx.news[Math.floor(rng() * ctx.news.length)];
     const line = choose(book.news[n.change], n.kind);
     if (line) return { text: line, kind: n.change };
+  }
+  if (ctx.topics?.length && rng() < TOPIC_SHARE) {
+    const topic = ctx.topics[Math.floor(rng() * ctx.topics.length)];
+    const line = choose(book.town[topic]);
+    if (line) return { text: line, kind: topic };
   }
   if (dayOfWeek(ctx.today) === 0 && ctx.count % 2 === 0) {
     const line = choose(book.sunday);

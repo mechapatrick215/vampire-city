@@ -204,3 +204,50 @@ describe('the village chip', () => {
     expect(villageRecords(g)).toEqual({ maxVillagers: 130, minVillagers: 60, maxVampires: 5 });
   });
 });
+
+describe('prospectors and witches in town', () => {
+  it('gives some villagers the prospector trade once the Outpost is built, and puts witches on the map but not the roster', async () => {
+    const { crowdRoles, crowdSize, villagerRoles, COVEN_WITCHES } = await import('./villagers');
+    const { rosterRoles, tradeLabel, syncRoster } = await import('./roster');
+    let g = tick(game({ population: 120, gold: 1000 }), DAY);
+    syncRoster(g.town, DAY);
+    expect([...rosterRoles(g.town).values()]).not.toContain('outpost');
+    g = doBuild(g, 'outpost', DAY);
+    const roles = rosterRoles(g.town);
+    const prospectors = g.town.roster!.filter((v) => roles.get(v.id) === 'outpost');
+    expect(prospectors.length).toBeGreaterThan(0);
+    expect(tradeLabel(prospectors[0], 'outpost')).toMatch(/ and prospector$/);
+    const shown = crowdSize(g.town.population);
+    expect(villagerRoles(g.town, shown)).toContain('outpost');
+
+    // The Coven adds witches to the crowd on the map, after the villagers, and nobody on the roster becomes one.
+    expect(crowdRoles(g.town, shown)).toHaveLength(shown);
+    g = { ...g, town: { ...g.town, buildings: [...g.town.buildings, { id: 'cv', kind: 'coven', status: 'active', slot: 40 }] } };
+    const crowd = crowdRoles(g.town, shown);
+    expect(crowd).toHaveLength(shown + COVEN_WITCHES);
+    expect(crowd.slice(shown).every((k) => k === 'coven')).toBe(true);
+    expect(crowd.slice(0, shown)).not.toContain('coven');
+    expect([...rosterRoles(g.town).values()]).not.toContain('coven');
+    expect(g.town.roster).toHaveLength(g.town.population);
+  });
+});
+
+describe('villager talk about witches and prospectors', () => {
+  it('has lines for both and mixes them in only while they are in town', async () => {
+    const { parseComments, pickComment } = await import('./chatter');
+    const fs = await import('node:fs');
+    const book = parseComments(fs.readFileSync('src/content/villager-comments.md', 'utf8'));
+    expect(book.town.witches).toHaveLength(10);
+    expect(book.town.prospectors).toHaveLength(10);
+    const said = (topics: ('witches' | 'prospectors')[]) => {
+      const kinds = new Set<string>();
+      let seed = 1;
+      const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      for (let i = 0; i < 400; i++) kinds.add(pickComment(book, 'villager', { color: 'green', today: '2026-12-15', news: [], count: i, topics }, rng)!.kind);
+      return kinds;
+    };
+    expect(said([])).toEqual(new Set(['mood']));
+    expect(said(['witches'])).toEqual(new Set(['mood', 'witches']));
+    expect(said(['witches', 'prospectors'])).toEqual(new Set(['mood', 'witches', 'prospectors']));
+  });
+});

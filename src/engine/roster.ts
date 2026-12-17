@@ -166,11 +166,11 @@ export function syncRoster(t: Town, date: string): void {
  * Who has a second trade from an active special building. The share matches the villagers of that type on the town map,
  * and the same people keep it as long as the building stays in use.
  */
-export function rosterRoles(t: Town): Map<number, SpecialKind> {
+export function rosterRoles(t: Town): Map<number, Role> {
   const roster = t.roster ?? [];
-  const counts = new Map<SpecialKind, number>();
+  const counts = new Map<Role, number>();
   for (const k of villagerRoles(t, crowdSize(t.population))) if (k) counts.set(k, (counts.get(k) ?? 0) + 1);
-  const out = new Map<number, SpecialKind>();
+  const out = new Map<number, Role>();
   for (const [kind, count] of counts) {
     const order = roster.filter((v) => !out.has(v.id)).sort((a, b) => rank(a.id, kind) - rank(b.id, kind));
     for (const v of order.slice(0, count)) out.set(v.id, kind);
@@ -178,12 +178,12 @@ export function rosterRoles(t: Town): Map<number, SpecialKind> {
   return out;
 }
 
-function rank(id: number, kind: SpecialKind): number {
+function rank(id: number, kind: Role): number {
   return makeRng(`role:${kind}:${id}`)();
 }
 
 /** "Farmer", or "Farmer and watchman" while the villager also serves a special building. */
-export function tradeLabel(v: Villager, role?: SpecialKind): string {
+export function tradeLabel(v: Villager, role?: Role): string {
   if (!role) return v.job;
   return `${v.job} and ${ROLES[role].name.toLowerCase()}`;
 }
@@ -209,3 +209,6 @@ export function shortDate(ymd: string): string {
   if (!y || !m || !d) return ymd;
   return `${Number(d)} ${MONTHS[Number(m) - 1]} ${y.slice(2)}`;
 }
+
+/** A building trade a villager can hold on the roster: the special buildings', the Mine's and the Prospector's Outpost's. */
+type Role = SpecialKind | Exclude<keyof typeof ROLES, 'coven'>;

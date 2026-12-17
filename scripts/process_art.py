@@ -31,6 +31,10 @@ ROLE_SHEETS = {
     "vc_sprite_watchmen_sheet": ("watchtower", "watchman"),
     "vc_sprite_scholars_sheet": ("library", "scholar"),
     "vc_sprite_herbalists_sheet": ("apothecary", "herbalist"),
+    "vc_sprite_miners_sheet": ("mine", "miner"),
+    "vc_sprite_prospectors_sheet": ("outpost", "prospector"),
+    # Witches are not villagers, but their sheet is cut up the same way.
+    "vc_sprite_witches_sheet": ("coven", "witch"),
 }
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
