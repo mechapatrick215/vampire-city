@@ -10,6 +10,11 @@ export const ROLES: Record<SpecialKind, { name: string; plural: string; sheet: s
   apothecary: { name: 'Herbalist', plural: 'herbalists', sheet: 'vc_sprite_herbalists_sheet', file: 'herbalist' },
 };
 
+/** How many villagers walk around the town map: about one per 8 people, at least one, at most 24. */
+export function crowdSize(population: number): number {
+  return Math.min(24, Math.max(population > 0 ? 1 : 0, Math.round(population / 8)));
+}
+
 const ORDER: SpecialKind[] = ['temple', 'trainingyard', 'watchtower', 'library', 'apothecary'];
 
 /**

@@ -1,0 +1,198 @@
+import { makeRng, type Rng } from './rng';
+import { ROLES, crowdSize, villagerRoles } from './villagers';
+import type { LostVillager, SpecialKind, Town, Villager } from './types';
+
+/**
+ * The named villagers. The roster lives in the town and is saved with it, so a villager keeps the same
+ * name, trade and story from day to day. It always holds exactly `town.population` people.
+ * Each villager's dice come from their own id, so the same villager always gets the same story.
+ */
+
+const MEN = [
+  'Thomas', 'Walter', 'Hugh', 'Geoffrey', 'Roger', 'Ralph', 'Piers', 'Osbert', 'Wat', 'John', 'William', 'Richard', 'Robert', 'Henry',
+  'Simon', 'Nicholas', 'Gilbert', 'Adam', 'Stephen', 'Edmund', 'Bartholomew', 'Lambert', 'Giles', 'Martin', 'Philip', 'Reginald',
+  'Alan', 'Godfrey', 'Jasper', 'Tobias', 'Ambrose', 'Hamon', 'Miles', 'Clement', 'Laurence', 'Denis', 'Baldwin', 'Fulk', 'Ivo', 'Jordan',
+];
+const WOMEN = [
+  'Agnes', 'Margery', 'Joan', 'Isabel', 'Alice', 'Cecily', 'Matilda', 'Edith', 'Beatrix', 'Rohese', 'Emma', 'Avice', 'Juliana', 'Sybil',
+  'Mabel', 'Lettice', 'Katherine', 'Margaret', 'Elena', 'Christian', 'Idonea', 'Muriel', 'Petronella', 'Amice', 'Denise', 'Eleanor',
+  'Gillian', 'Helewise', 'Johanna', 'Lucy', 'Maud', 'Nichola', 'Parnel', 'Rose', 'Sarah', 'Tiffany', 'Wymarc', 'Ysolde', 'Annora', 'Hawise',
+];
+const SURNAMES = [
+  'Fennick', 'Thorley', 'Haldane', 'Cole', 'Lacy', 'Marsh', 'Ashby', 'Pellow', 'Wren', 'Morrow', 'Crane', 'Dunn', 'Tench', 'Sallow',
+  'Pike', 'Hale', 'Gale', 'Fletcher', 'Thatcher', 'Hollis', 'Marlowe', 'Baxter', 'Cooper', 'Draper', 'Fuller', 'Glover', 'Hayward',
+  'Ingram', 'Kemp', 'Lister', 'Mercer', 'Nash', 'Osgood', 'Pargeter', 'Quarles', 'Rook', 'Sawyer', 'Tolley', 'Underhill', 'Vane',
+  'Webb', 'Yeoman', 'Ashdown', 'Blackwood', 'Carver', 'Dauncey', 'Elwood', 'Fairweather', 'Gosling', 'Harrow', 'Kettle', 'Lowe',
+  'Mallory', 'Norris', 'Overy', 'Pruett', 'Reeve', 'Stokes', 'Tanner', 'Woodward',
+];
+
+/** Trades of a 1450s settlement, listed more than once where more hands do that work. */
+const TRADES = [
+  'Farmer', 'Farmer', 'Farmer', 'Farmer', 'Fisher', 'Fisher', 'Woodcutter', 'Woodcutter', 'Carpenter', 'Blacksmith', 'Cooper',
+  'Weaver', 'Baker', 'Brewer', 'Thatcher', 'Tanner', 'Miller', 'Shepherd', 'Mason', 'Fowler', 'Chandler', 'Salt boiler',
+  'Collier', 'Hunter', 'Trapper', 'Cook', 'Potter', 'Sawyer', 'Ropemaker', 'Boatwright', 'Gardener', 'Swineherd',
+];
+const WOMENS_TRADES = ['Midwife', 'Laundress', 'Spinner', 'Dairymaid'];
+
+type Category = 'feature' | 'why' | 'hopes' | 'known';
+
+/** Two of these, one sentence each, make a villager's story. {He} {he} {his} {him} become the right pronouns. Light and dark mixed. */
+const STORY: Record<Category, string[]> = {
+  feature: [
+    '{He} hums the same three notes while working, and nobody has heard the rest of the song.',
+    'One of {his} eyes is brown and the other grey, so the sailors kept {him} away from the rigging.',
+    '{He} is missing two fingers on the left hand; {he} says a wolf, {his} sister says dice.',
+    '{He} smells of juniper and woodsmoke, and the dogs follow {him} everywhere.',
+    '{He} walks with a limp from a barrel that fell in the hold, and it has never healed right.',
+    '{He} laughs louder than anyone in the colony and never at anyone.',
+    '{He} has a white streak in {his} hair that appeared the night the ship nearly sank.',
+    '{He} sleeps with a sprig of garlic under {his} pillow and will not say who taught {him} to.',
+    '{He} whistles to the birds and some of them whistle back.',
+    'There is a burn scar across {his} palm that {he} rubs whenever the forest goes quiet.',
+    '{He} is the tallest person in town and still ducks under every doorway out of habit.',
+    '{He} counts things under {his} breath: steps, stones, the bells at dusk.',
+  ],
+  why: [
+    '{He} left Kent after the sweating fever took everyone {he} had nursed that spring.',
+    '{He} lost a boat in a wager in Bristol and signed on to escape the man who won it.',
+    '{He} came to find a brother who sailed on the first ship and was never on the manifest.',
+    '{He} ran from a marriage {his} father arranged to a man three times {his} age.',
+    '{His} whole parish sailed, and {he} would not be the one left behind to tend the graves.',
+    '{He} paid the passage with a ring {he} says was {his} mother\u2019s.',
+    '{He} was promised land of {his} own, which no lord in England would ever have given {him}.',
+    '{He} heard there were no tithes and no bishops across the sea, and laughed all the way to the dock.',
+    '{He} burned down a tithe barn by accident, or so {he} says.',
+    '{He} followed a dream about a bright shore that {he} has had since childhood.',
+    'A debt collector in Southampton still has {his} name in a ledger.',
+    '{He} wanted to see the edge of the world before getting old.',
+  ],
+  hopes: [
+    '{He} hopes to see {his} barley stand taller than {he} does.',
+    '{He} hopes to brew an ale strong enough to make the town forget the winter.',
+    '{He} means to raise a bell tower before dying, so the buried can hear it ring.',
+    '{He} hopes to forge one blade fine enough to be buried with.',
+    '{He} hopes to send for {his} children once there is a roof that does not leak.',
+    '{He} hopes to clear enough forest that {he} never has to look into it again.',
+    '{He} dreams of a mill on the river with {his} name carved over the door.',
+    '{He} hopes to buy back the ring {he} sold for the passage.',
+    '{He} hopes to grow old enough to be the one telling stories at the hearth.',
+    '{He} wants to be the first to map the coast past the northern rocks.',
+    '{He} hopes the vampires never learn {his} name.',
+    '{He} hopes to plant an orchard and live long enough to eat from it.',
+  ],
+  known: [
+    '{He} counts the trees along the forest edge every dusk and swears there is one more each week.',
+    'At the hearth {his} sea serpent grows a fathom every time {he} tells the story.',
+    '{He} weaves one red thread into everything {he} makes and will not say why.',
+    '{He} sings hymns to the bread so it will rise, and it usually does.',
+    '{He} walks out to the charcoal pits alone at night, and most folk would rather not ask why.',
+    'Children bring {him} every hurt bird and fox kit they find.',
+    '{He} keeps the best tally of who owes whom, and forgives most of it.',
+    '{He} is the first to volunteer for the night watch and the last to talk about what {he} saw.',
+    'Everyone knows {he} hides a flask in the well bucket.',
+    '{He} settles every quarrel in town with a coin toss, and nobody has ever seen the coin land wrong.',
+    '{He} knows the name of every settler, living and gone.',
+    '{He} has buried more neighbours than anyone and still smiles at every new arrival.',
+  ],
+};
+const CATEGORIES: Category[] = ['feature', 'why', 'hopes', 'known'];
+
+function pickFrom<T>(rng: Rng, list: T[]): T {
+  return list[Math.floor(rng() * list.length)];
+}
+
+function makeVillager(id: number, arrived: string, taken: Set<string>): Villager {
+  const rng = makeRng(`villager:${id}`);
+  const female = rng() < 0.5;
+  let name = '';
+  for (let tries = 0; tries < 12; tries++) {
+    name = `${pickFrom(rng, female ? WOMEN : MEN)} ${pickFrom(rng, SURNAMES)}`;
+    // Short enough to fit on one roster line, and not already someone else's.
+    if (name.length <= 14 && !taken.has(name)) break;
+  }
+  taken.add(name);
+  const job = female && rng() < 0.15 ? pickFrom(rng, WOMENS_TRADES) : pickFrom(rng, TRADES);
+  return { id, name, female, job, arrived };
+}
+
+/** Add `n` newcomers who arrived on `date`. */
+export function addVillagers(t: Town, n: number, date: string): void {
+  if (n <= 0) return;
+  const roster = (t.roster ??= []);
+  const taken = new Set(roster.map((v) => v.name));
+  let next = t.nextVillagerId ?? 1;
+  for (let i = 0; i < n; i++) roster.push(makeVillager(next++, date, taken));
+  t.nextVillagerId = next;
+}
+
+/** The villagers the vampires take: chosen at random, removed from the roster and written in the record of the lost. */
+export function takeVillagers(t: Town, n: number, date: string, rng: Rng): LostVillager[] {
+  const roster = t.roster;
+  if (!roster || n <= 0) return [];
+  const roles = rosterRoles(t);
+  const out: LostVillager[] = [];
+  for (let i = 0; i < n && roster.length; i++) {
+    const [v] = roster.splice(Math.floor(rng() * roster.length), 1);
+    out.push({ name: v.name, job: tradeLabel(v, roles.get(v.id)), arrived: v.arrived, died: date });
+  }
+  (t.lost ??= []).push(...out);
+  return out;
+}
+
+/**
+ * Make the roster match the population. Saves from before the roster get one, with everyone arriving on `date`.
+ * Anyone extra leaves without a record (only the vampires' victims are written down).
+ */
+export function syncRoster(t: Town, date: string): void {
+  const roster = (t.roster ??= []);
+  if (roster.length < t.population) addVillagers(t, t.population - roster.length, date);
+  else if (roster.length > t.population) roster.splice(0, roster.length - t.population);
+}
+
+/**
+ * Who has a second trade from an active special building. The share matches the villagers of that type on the town map,
+ * and the same people keep it as long as the building stays in use.
+ */
+export function rosterRoles(t: Town): Map<number, SpecialKind> {
+  const roster = t.roster ?? [];
+  const counts = new Map<SpecialKind, number>();
+  for (const k of villagerRoles(t, crowdSize(t.population))) if (k) counts.set(k, (counts.get(k) ?? 0) + 1);
+  const out = new Map<number, SpecialKind>();
+  for (const [kind, count] of counts) {
+    const order = roster.filter((v) => !out.has(v.id)).sort((a, b) => rank(a.id, kind) - rank(b.id, kind));
+    for (const v of order.slice(0, count)) out.set(v.id, kind);
+  }
+  return out;
+}
+
+function rank(id: number, kind: SpecialKind): number {
+  return makeRng(`role:${kind}:${id}`)();
+}
+
+/** "Farmer", or "Farmer and watchman" while the villager also serves a special building. */
+export function tradeLabel(v: Villager, role?: SpecialKind): string {
+  if (!role) return v.job;
+  return `${v.job} and ${ROLES[role].name.toLowerCase()}`;
+}
+
+/** Two sentences about the villager, two of: a feature, why they came, their hopes, how they're known. */
+export function villagerStory(v: Villager): string {
+  const rng = makeRng(`story:${v.id}`);
+  const cats = [...CATEGORIES];
+  const first = cats.splice(Math.floor(rng() * cats.length), 1)[0];
+  const second = cats[Math.floor(rng() * cats.length)];
+  const p = v.female
+    ? { He: 'She', he: 'she', his: 'her', His: 'Her', him: 'her' }
+    : { He: 'He', he: 'he', his: 'his', His: 'His', him: 'him' };
+  const fill = (s: string) => s.replace(/\{(He|he|his|His|him)\}/g, (_, k: keyof typeof p) => p[k]);
+  return `${fill(pickFrom(rng, STORY[first]))} ${fill(pickFrom(rng, STORY[second]))}`;
+}
+
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+
+/** "2026-12-09" as "9 Dec 26". */
+export function shortDate(ymd: string): string {
+  const [y, m, d] = ymd.split('-');
+  if (!y || !m || !d) return ymd;
+  return `${Number(d)} ${MONTHS[Number(m) - 1]} ${y.slice(2)}`;
+}

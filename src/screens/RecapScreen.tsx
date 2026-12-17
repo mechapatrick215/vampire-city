@@ -71,6 +71,18 @@ function RecapCard({ recap, ctx, hero }: { recap: Recap; ctx: Ctx; hero?: boolea
             ) : (
               <span>{e.text}</span>
             )}
+            {e.rule === 'vampire-losses' && recap.taken && recap.taken.length > 0 && (
+              <ul className="taken" aria-label="Taken in the night">
+                <li className="taken-title">Taken in the night</li>
+                {recap.taken.map((d, j) => (
+                  <li key={j}>
+                    <b>{d.name}</b>
+                    <span>{d.job}</span>
+                  </li>
+                ))}
+                <li className="taken-foot">Their names are kept at the Town Hall.</li>
+              </ul>
+            )}
           </li>
         ))}
       </ul>

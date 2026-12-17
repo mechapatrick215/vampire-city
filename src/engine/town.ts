@@ -30,7 +30,10 @@ export function newTown(): Town {
 }
 
 export function cloneTown(t: Town): Town {
-  return { ...t, buildings: t.buildings.map((b) => ({ ...b })) };
+  const c: Town = { ...t, buildings: t.buildings.map((b) => ({ ...b })) };
+  if (t.roster) c.roster = [...t.roster];
+  if (t.lost) c.lost = [...t.lost];
+  return c;
 }
 
 export function activeDwellings(t: Town): Building[] {
@@ -142,5 +145,10 @@ export function fallTown(t: Town): Town {
   const ruins = t.buildings
     .filter((b) => !startIds.has(b.id))
     .map((b) => (b.kind === 'mine' ? { ...b } : { ...b, status: 'ruin' as const }));
-  return { ...fresh, buildings: [...fresh.buildings, ...ruins], fallCount: t.fallCount + 1 };
+  const out: Town = { ...fresh, buildings: [...fresh.buildings, ...ruins], fallCount: t.fallCount + 1 };
+  // The dead are remembered through a fall; the new settlers are named when they land (see syncRoster).
+  if (t.lost) out.lost = t.lost;
+  if (t.nextVillagerId) out.nextVillagerId = t.nextVillagerId;
+  if (t.roster) out.roster = [];
+  return out;
 }

@@ -8,8 +8,10 @@ import { newsFor } from '../engine/chatter';
 import { daysUntilSettlers, shipAway } from '../engine/game';
 import { BUILDING_INFO } from '../engine/rules';
 import { makeRng } from '../engine/rng';
-import type { Building } from '../engine/types';
-import { ROLES, villagerRoles } from '../engine/villagers';
+import type { Building, SpecialKind } from '../engine/types';
+import { LostRecord, Roster } from '../components/Roster';
+import { rosterRoles } from '../engine/roster';
+import { crowdSize, ROLES, villagerRoles } from '../engine/villagers';
 
 /**
  * Where buildings stand on the day map, as % of the map (x = centre, y = bottom edge).
@@ -66,7 +68,7 @@ export default function TownScreen({ ctx }: { ctx: Ctx }) {
   const mapRef = useRef<HTMLDivElement>(null);
   const villagerEls = useRef<(HTMLElement | null)[]>([]);
   const villagers = useMemo(() => {
-    const n = Math.min(24, Math.max(t.population > 0 ? 1 : 0, Math.round(t.population / 8)));
+    const n = crowdSize(t.population);
     const rng = makeRng(`villagers:${n}`);
     const roles = villagerRoles(t, n);
     let ordinary = 0;
@@ -91,12 +93,51 @@ export default function TownScreen({ ctx }: { ctx: Ctx }) {
     });
   }, [t.population, t.buildings]);
 
+  const roles = useMemo(() => rosterRoles(t), [t]);
+  const workers = picked ? [...roles.values()].filter((k) => k === picked.kind).length : 0;
   const sorted = [...t.buildings].sort((a, b) => slotPos(a.slot).y - slotPos(b.slot).y);
   const shownVamps = Math.min(5, t.vampires);
 
   return (
     <div className="stack">
       <StatBar ctx={ctx} />
+      {picked && (
+        <div className="panel picked">
+          <img src={buildingArt(picked, t, away)} alt="" />
+          <div>
+            <h3>
+              {BUILDING_INFO[picked.kind].name}
+              {picked.status !== 'active' && <span className={`tag ${picked.status}`}>{picked.status}</span>}
+            </h3>
+            <p className="muted">{BUILDING_INFO[picked.kind].effect}</p>
+            {picked.kind === 'dock' && away && (
+              <p className="small">
+                The ship is away fetching settlers. Back in {daysUntilSettlers(ctx.game, ctx.today)} day{daysUntilSettlers(ctx.game, ctx.today) === 1 ? '' : 's'}.
+              </p>
+            )}
+            {picked.kind in ROLES && picked.status === 'active' && workers > 0 && (
+              <p className="small">
+                {workers} villager{workers === 1 ? '' : 's'} also work{workers === 1 ? 's' : ''} here as {workers === 1 ? 'a ' : ''}
+                {ROLES[picked.kind as SpecialKind][workers === 1 ? 'name' : 'plural'].toLowerCase()}.
+              </p>
+            )}
+            {picked.kind === 'townhall' && <LostRecord lost={t.lost ?? []} />}
+            {picked.status !== 'active' && (
+              <button className="btn small" onClick={() => ctx.setTab('build')}>
+                Restore in the build menu
+              </button>
+            )}
+          </div>
+          <button className="close" onClick={() => setPicked(null)} aria-label="Close">
+            ×
+          </button>
+        </div>
+      )}
+      {!picked && (
+        <p className="panel pick-hint muted small">
+          {t.fallCount > 0 ? `Settlement #${t.fallCount + 1}. ` : ''}Tap a building to see what it does.
+        </p>
+      )}
       <div ref={mapRef} className={`map ${night ? 'night' : ''}`} style={{ backgroundImage: `url(${art('vc_map_town_day')})` }}>
         {sorted.map((b) => {
           const p = slotPos(b.slot);
@@ -156,34 +197,7 @@ export default function TownScreen({ ctx }: { ctx: Ctx }) {
         </button>
       </div>
 
-      {picked && (
-        <div className="panel picked">
-          <img src={buildingArt(picked, t, away)} alt="" />
-          <div>
-            <h3>
-              {BUILDING_INFO[picked.kind].name}
-              {picked.status !== 'active' && <span className={`tag ${picked.status}`}>{picked.status}</span>}
-            </h3>
-            <p className="muted">{BUILDING_INFO[picked.kind].effect}</p>
-            {picked.kind === 'dock' && away && (
-              <p className="small">
-                The ship is away fetching settlers. Back in {daysUntilSettlers(ctx.game, ctx.today)} day{daysUntilSettlers(ctx.game, ctx.today) === 1 ? '' : 's'}.
-              </p>
-            )}
-            {picked.status !== 'active' && (
-              <button className="btn small" onClick={() => ctx.setTab('build')}>
-                Restore in the build menu
-              </button>
-            )}
-          </div>
-          <button className="close" onClick={() => setPicked(null)} aria-label="Close">
-            ×
-          </button>
-        </div>
-      )}
-      <p className="muted center small">
-        {t.fallCount > 0 ? `Settlement #${t.fallCount + 1}. ` : ''}Tap a building to see what it does.
-      </p>
+      <Roster town={t} />
       <GiverIntro ctx={ctx} />
     </div>
   );
