@@ -1,6 +1,6 @@
 import { makeRng, type Rng } from './rng';
 import { ROLES, crowdSize, villagerRoles } from './villagers';
-import type { LostVillager, RecapVillager, SpecialKind, Town, Villager } from './types';
+import type { LostVillager, Recap, RecapVillager, SpecialKind, Town, Villager } from './types';
 
 /**
  * The named villagers. The roster lives in the town and is saved with it, so a villager keeps the same
@@ -160,6 +160,43 @@ export function syncRoster(t: Town, date: string): void {
   const roster = (t.roster ??= []);
   if (roster.length < t.population) addVillagers(t, t.population - roster.length, date);
   else if (roster.length > t.population) roster.splice(0, roster.length - t.population);
+}
+
+/** Arrivals the morning recaps tell of: green-night growth, the mayor's settlers, newcomers on high morale. */
+const ARRIVALS = [/^\+(\d+) villagers arrived\./, /^The ship is back: (\d+) new settlers joined/, /^Morale is high: (\d+) newcomers? /];
+
+/**
+ * Saves that got their roster after people had already arrived gave everyone the landing date.
+ * Give back the real dates the recaps remember: the most recent arrivals go to the most recently named villagers
+ * among those still showing the landing date. Arrivals already on the roster under their own date are left alone,
+ * and nothing before the town's last fall counts.
+ */
+export function redateRoster(t: Town, recaps: Recap[], landed: string): void {
+  const roster = t.roster;
+  if (!roster) return;
+  const sorted = [...recaps].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  let lastFall = -1;
+  sorted.forEach((r, i) => {
+    if (r.events.some((e) => e.rule === 'fall')) lastFall = i;
+  });
+  const base = lastFall >= 0 ? sorted[lastFall].date : landed;
+  const arrivals: { date: string; n: number }[] = [];
+  for (const r of sorted.slice(lastFall + 1)) {
+    if (r.id === 'welcome') continue;
+    for (const e of r.events) {
+      for (const re of ARRIVALS) {
+        const m = re.exec(e.text);
+        if (m) arrivals.push({ date: r.date, n: Number(m[1]) });
+      }
+    }
+  }
+  const dated = new Set(roster.map((v) => v.arrived));
+  const pool = roster.filter((v) => v.arrived === base).sort((a, b) => b.id - a.id);
+  let next = 0;
+  for (const a of arrivals.reverse()) {
+    if (a.date <= base || dated.has(a.date)) continue;
+    for (let i = 0; i < a.n && next < pool.length; i++) pool[next++].arrived = a.date;
+  }
 }
 
 /**

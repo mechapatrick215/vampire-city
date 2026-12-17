@@ -41,6 +41,8 @@ export interface Town {
   lost?: LostVillager[];
   /** Id for the next villager to arrive. */
   nextVillagerId?: number;
+  /** True once arrival dates were checked against the town's history (saves that got their roster late). */
+  rosterDated?: boolean;
   /** Colours of the last 7 nights, oldest first. Kept through a fall. Missing in older saves until the game next opens. */
   moons?: Color[];
   /** Missing in older saves until the game next opens. Kept through a fall. */
