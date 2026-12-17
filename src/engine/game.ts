@@ -75,6 +75,7 @@ export function newGame(now: Date, today: string): GameState {
     pending: { minutes: 0, gold: 0, events: [] },
     lastSyncAt: null,
     nextId: 1,
+    rosterDated: true,
   };
   addVillagers(state.town, state.town.population, today);
   state.recaps.push({
@@ -108,12 +109,66 @@ function clone(state: GameState): GameState {
  */
 function ensureRoster(state: GameState, today: string): void {
   const t = state.town;
+  const landed = landingDate(state);
   if (!t.roster) {
-    const landed = state.recaps.find((r) => r.id === 'welcome')?.date ?? localDate(state.startedAt, '+00:00');
     syncRoster(t, landed);
-  } else if (t.roster.length !== t.population) {
-    syncRoster(t, today);
+    redateBackfilled(state, landed, addDays(today, 1));
+  } else if (!state.rosterDated) {
+    // Rosters made before this fix dated everyone already in town to the landing. Villagers named since then have the
+    // right date, so the first of those dates marks when the roster was made.
+    const later = [...t.roster, ...(t.lost ?? [])].map((v) => v.arrived).filter((d) => d !== landed);
+    redateBackfilled(state, landed, later.length ? later.reduce((a, b) => (a < b ? a : b)) : addDays(today, 1));
   }
+  state.rosterDated = true;
+  if (t.roster!.length !== t.population) syncRoster(t, today);
+}
+
+function landingDate(state: GameState): string {
+  return state.recaps.find((r) => r.id === 'welcome')?.date ?? localDate(state.startedAt, '+00:00');
+}
+
+/**
+ * Give villagers who were named after the fact (all dated to the landing) the dates they really arrived, as far as the
+ * morning recaps remember: the landing party, then green-night growth and settlers arriving between mornings, less
+ * the villagers lost, up to the morning `before`. Who among them survived isn't known, so losses are drawn at random
+ * (the same way every time), and the earliest arrivals go to the lowest ids.
+ */
+export function redateBackfilled(state: GameState, landed: string, before: string): void {
+  const roster = state.town.roster;
+  const named = (roster ?? []).filter((v) => v.arrived === landed).sort((a, b) => a.id - b.id);
+  if (!named.length) return;
+  const rng = makeRng('redate-roster');
+  let pool: string[] = [];
+  let prev: number | null = null;
+  const remove = (n: number) => {
+    for (let i = 0; i < n && pool.length; i++) pool.splice(Math.floor(rng() * pool.length), 1);
+  };
+  const change = (n: number, date: string) => {
+    if (n > 0) for (let i = 0; i < n; i++) pool.push(date);
+    else remove(-n);
+  };
+  for (const r of state.recaps) {
+    if (r.date >= before) break;
+    if (r.id === 'welcome' || prev === null) {
+      pool = Array(r.id === 'welcome' ? r.popAfter : r.popBefore).fill(landed);
+      prev = pool.length;
+      if (r.id === 'welcome') continue;
+    }
+    // Settlers who arrived between mornings (the ship coming back) are first seen at this morning's report.
+    change(r.popBefore - prev, r.date);
+    if (r.popAfter === 0) {
+      // A fall: new settlers land that morning.
+      pool = Array(RULES.startPopulation).fill(r.date);
+      prev = RULES.startPopulation;
+      continue;
+    }
+    change(r.popAfter - r.popBefore, r.date);
+    prev = r.popAfter;
+  }
+  pool.sort();
+  remove(pool.length - named.length);
+  while (pool.length < named.length) pool.unshift(landed);
+  named.forEach((v, i) => (v.arrived = pool[i]));
 }
 
 /** Older saves get morale from the nights they remember, starting from medium, with no splash screen. */

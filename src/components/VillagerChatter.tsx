@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import commentsText from '../content/villager-comments.md?raw';
-import { FIRST_MS, GAP_MS, parseComments, pickComment, SHOW_MS, SPEAKER_FOR, TYPE_MS } from '../engine/chatter';
+import { FIRST_MS, GAP_MS, parseComments, pickComment, SHOW_MS, SPEAKER_FOR, TYPE_MS, type TownTopic } from '../engine/chatter';
 import type { Color, CrowdKind, TownNews } from '../engine/types';
 
 const BOOK = parseComments(commentsText);
@@ -59,7 +59,12 @@ export default function VillagerChatter({ mapRef, speakers, roles, color, today,
       if (!present.length) return later(next, GAP_MS);
       const who = present[Math.floor(Math.random() * present.length)];
       const role = crowd[who];
-      const line = pickComment(BOOK, role && role !== 'coven' ? SPEAKER_FOR[role] : 'villager', { color: c, today: d, news: n, count }, Math.random, recent);
+      // Witches or prospectors walking the town give the villagers something to talk about.
+      const topics: TownTopic[] = [];
+      if (crowd.includes('coven')) topics.push('witches');
+      if (crowd.includes('outpost')) topics.push('prospectors');
+      const speaker = role && role !== 'coven' ? SPEAKER_FOR[role] : 'villager';
+      const line = pickComment(BOOK, speaker, { color: c, today: d, news: n, count, topics }, Math.random, recent);
       if (!line) return;
       count++;
       recent.push(line.text);

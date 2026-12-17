@@ -4,8 +4,8 @@ export type Color = 'green' | 'amber' | 'red';
 export type Morale = 'high' | 'medium' | 'low';
 
 export type SpecialKind = 'watchtower' | 'temple' | 'apothecary' | 'trainingyard' | 'library';
-/** Buildings that give some villagers a second trade (and its own sprite): the specials and the Prospector's Outpost. */
-export type RoleKind = SpecialKind | 'outpost';
+/** Buildings that give some villagers a second trade (and its own sprite): the specials, the Mine and the Prospector's Outpost. */
+export type RoleKind = SpecialKind | 'mine' | 'outpost';
 /** Everyone who walks the town map: villagers with a trade, plus the Coven's witches, who aren't villagers. */
 export type CrowdKind = RoleKind | 'coven';
 /** Buildings that stay standing whatever happens (no disuse, no ruin, survive a fall) and don't count as specials. */
@@ -306,6 +306,8 @@ export interface GameState {
   witches?: WitchHunt | null;
   /** The village's name, asked on first launch (and once from older saves). */
   villageName?: string;
+  /** True once the roster's arrival dates are right. Rosters made for older saves first dated everyone to the landing. */
+  rosterDated?: boolean;
   /** Records across the whole game, falls included. Missing in older saves until the game next opens. */
   records?: VillageRecords;
   /** The morale splash screen: shown once, the next time the app opens after morale changes. */

@@ -539,6 +539,10 @@ button {
   --role-glow: #b48cff;
   filter: sepia(0.5) saturate(2.5) hue-rotate(220deg) drop-shadow(0 0 1.5px var(--role-glow));
 }
+.villager.stand-in.role-mine {
+  --role-glow: #5aa7e0;
+  filter: sepia(0.6) saturate(0.6) brightness(0.75) drop-shadow(0 0 1.5px var(--role-glow));
+}
 .villager.stand-in.role-outpost {
   --role-glow: #e0a35a;
   filter: sepia(0.8) saturate(1.6) hue-rotate(-10deg) brightness(0.95) drop-shadow(0 0 1.5px var(--role-glow));
