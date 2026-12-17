@@ -2,6 +2,7 @@
   "files": [
     "vc_bldg_apothecary_active",
     "vc_bldg_apothecary_disused",
+    "vc_bldg_coven_active",
     "vc_bldg_dock_base",
     "vc_bldg_dock_empty",
     "vc_bldg_dwelling_a",
@@ -15,6 +16,7 @@
     "vc_bldg_library_active",
     "vc_bldg_library_disused",
     "vc_bldg_mine_active",
+    "vc_bldg_outpost_active",
     "vc_bldg_temple_active",
     "vc_bldg_temple_disused",
     "vc_bldg_townhall_base",
@@ -24,7 +26,9 @@
     "vc_bldg_watchtower_disused",
     "vc_icon_azurite",
     "vc_icon_ui_sheet",
+    "vc_map_region_day",
     "vc_map_town_day",
+    "vc_map_town_day_2",
     "vc_map_town_night",
     "vc_npc_captain_portrait",
     "vc_npc_guard_portrait",
@@ -35,6 +39,13 @@
     "vc_npc_scholar_portrait",
     "vc_npc_vampire_silhouette",
     "vc_npc_watch_portrait",
+    "vc_npc_witch_portrait",
+    "vc_prop_tombstone_0",
+    "vc_prop_tombstone_1",
+    "vc_prop_tombstone_2",
+    "vc_prop_tombstone_3",
+    "vc_prop_tombstone_4",
+    "vc_prop_tombstone_5",
     "vc_ruin_apothecary_base",
     "vc_ruin_dwelling_a",
     "vc_ruin_dwelling_b",
@@ -46,10 +57,13 @@
     "vc_sprite_femalevillagers_sheet",
     "vc_sprite_fighters_sheet",
     "vc_sprite_herbalists_sheet",
+    "vc_sprite_miners_sheet",
     "vc_sprite_priests_sheet",
+    "vc_sprite_prospectors_sheet",
     "vc_sprite_scholars_sheet",
     "vc_sprite_villagers2_sheet",
-    "vc_sprite_watchmen_sheet"
+    "vc_sprite_watchmen_sheet",
+    "vc_sprite_witches_sheet"
   ],
   "men": 21,
   "women": 12,
@@ -57,8 +71,11 @@
   "roles": {
     "trainingyard": 4,
     "apothecary": 4,
+    "mine": 4,
     "temple": 4,
+    "outpost": 4,
     "library": 4,
-    "watchtower": 4
+    "watchtower": 4,
+    "coven": 4
   }
 }
