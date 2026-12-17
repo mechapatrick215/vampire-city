@@ -1,6 +1,8 @@
 import { makeRng, type Rng } from './rng';
 import { ROLES, crowdSize, villagerRoles } from './villagers';
-import type { LostVillager, RecapVillager, RoleKind, Town, Villager } from './types';
+import type { LostVillager, RecapVillager, SpecialKind, Town, Villager } from './types';
+
+import type { RoleKind } from './types';
 
 /**
  * The named villagers. The roster lives in the town and is saved with it, so a villager keeps the same
