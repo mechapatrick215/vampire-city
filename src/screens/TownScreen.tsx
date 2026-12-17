@@ -11,7 +11,7 @@ import { BUILDING_INFO } from '../engine/rules';
 import { makeRng } from '../engine/rng';
 import type { Building, SpecialKind } from '../engine/types';
 import { LostRecord, Roster } from '../components/Roster';
-import { rosterRoles } from '../engine/roster';
+import { rosterRoles, speakerName } from '../engine/roster';
 import { crowdRoles, crowdSize, ROLES } from '../engine/villagers';
 
 /**
@@ -77,11 +77,14 @@ export default function TownScreen({ ctx }: { ctx: Ctx }) {
     return Array.from({ length: roles.length }, (_, i) => {
       const role = roles[i];
       // ordinary villagers are counted on their own so they alternate man, woman, man ...
+      // villagerSprite: even ordinary villagers are men, odd ones women. Building sprites don't say.
+      const female = role ? null : ordinary % 2 === 1;
       const look = role ? roleSprite(role, i) : { src: villagerSprite(ordinary++), standIn: false };
       const a = WALK[Math.floor(rng() * WALK.length)];
       const b = WALK[Math.floor(rng() * WALK.length)];
       return {
         i,
+        female,
         sprite: look.src,
         role,
         standIn: look.standIn,
@@ -157,6 +160,8 @@ export default function TownScreen({ ctx }: { ctx: Ctx }) {
             color={t.lastColor ?? 'amber'}
             today={ctx.today}
             news={newsFor(ctx.game, ctx.today)}
+            female={villagers.map((v) => v.female)}
+            nameFor={(role, female) => speakerName(t, role === 'coven' ? null : role, female, Math.random)}
           />
           <button className="daynight" onClick={() => setNight((n) => !n)} aria-label={night ? 'Show day' : 'Show night'}>
             {night ? 'Night' : 'Day'}

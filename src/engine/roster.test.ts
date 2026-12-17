@@ -46,6 +46,30 @@ describe('villager roster', () => {
     }
   });
 
+  it('no two living villagers share a pair of story details, even in a big town', () => {
+    const t = newTown();
+    t.roster = [];
+    addVillagers(t, 300, DAY);
+    const pairs = t.roster.map((v) => v.story!.join('+'));
+    expect(new Set(pairs).size).toBe(300);
+    // the first hundred use every physical feature before repeating any sentence much
+    const first = t.roster.slice(0, 100).flatMap((v) => v.story!);
+    const counts = new Map<string, number>();
+    for (const k of first) counts.set(k, (counts.get(k) ?? 0) + 1);
+    expect(Math.max(...counts.values())).toBeLessThanOrEqual(2);
+    expect(new Set(first.filter((k) => k.startsWith('feature:'))).size).toBeGreaterThanOrEqual(40);
+    // beards and bald heads are for men only
+    for (const v of t.roster) if (v.female) expect(villagerStory(v)).not.toMatch(/beard|bald/);
+  });
+
+  it('older saves get stories when the game opens', () => {
+    const g = newGame(now, DAY);
+    for (const v of g.town.roster!) delete v.story;
+    const r = tick(g, DAY).town.roster!;
+    expect(r.every((v) => v.story?.length === 2)).toBe(true);
+    expect(new Set(r.map((v) => v.story!.join('+'))).size).toBe(r.length);
+  });
+
   it('green-night newcomers join the roster with that date', () => {
     const t = newTown();
     addVillagers(t, 100, '2026-12-01');
@@ -115,6 +139,23 @@ describe('villager roster', () => {
   it('short dates read like 9 Dec 26', () => {
     expect(shortDate('2026-12-09')).toBe('9 Dec 26');
     expect(shortDate('2026-11-20')).toBe('20 Nov 26');
+  });
+});
+
+describe('who says a villager comment', () => {
+  it('is a villager from the roster, matching the speaker where it can', async () => {
+    const { speakerName } = await import('./roster');
+    const t = withBuilding(newTown(), 'watchtower');
+    addVillagers(t, 112, DAY);
+    const names = new Set(t.roster!.map((v) => v.name));
+    const watch = new Set(t.roster!.filter((v) => rosterRoles(t).get(v.id) === 'watchtower').map((v) => v.name));
+    for (let i = 0; i < 30; i++) {
+      const r = () => (i + 0.5) / 30;
+      expect(names.has(speakerName(t, null, true, r)!)).toBe(true);
+      expect(t.roster!.find((v) => v.name === speakerName(t, null, true, r))!.female).toBe(true);
+      expect(watch.has(speakerName(t, 'watchtower', null, r)!)).toBe(true);
+    }
+    expect(speakerName(newTown(), null, null, Math.random)).toBeNull();
   });
 });
 

@@ -1293,6 +1293,19 @@ textarea {
   visibility: hidden;
 }
 
+/* Who said it: a name from the roster, quiet under the line. */
+.chatter-who {
+  display: block;
+  margin-top: 3px;
+  font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  font-size: 10.5px;
+  color: #ffffff80;
+}
+
+.chatter-who::before {
+  content: '\2014\00a0';
+}
+
 @keyframes chatter-in {
   from {
     opacity: 0;
