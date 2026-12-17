@@ -107,7 +107,7 @@ export default function TownScreen({ ctx }: { ctx: Ctx }) {
     <div className="stack">
       <VillageChip ctx={ctx} />
       <div className="map-wrap">
-        <div ref={mapRef} className={`map ${night ? 'night' : ''}`} style={{ backgroundImage: `url(${art('vc_map_town_day')})` }}>
+        <div ref={mapRef} className={`map ${night ? 'night' : ''}`} style={{ backgroundImage: `url(${art('vc_map_town_day_2')})` }}>
           {sorted.map((b) => {
             const p = slotPos(b.slot);
             return (
