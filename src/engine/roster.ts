@@ -1,6 +1,6 @@
 import { makeRng, type Rng } from './rng';
 import { ROLES, crowdSize, villagerRoles } from './villagers';
-import type { LostVillager, RecapVillager, SpecialKind, Town, Villager } from './types';
+import type { LostVillager, Recap, RecapVillager, SpecialKind, Town, Villager } from './types';
 
 /**
  * The named villagers. The roster lives in the town and is saved with it, so a villager keeps the same
@@ -162,15 +162,52 @@ export function syncRoster(t: Town, date: string): void {
   else if (roster.length > t.population) roster.splice(0, roster.length - t.population);
 }
 
+/** Arrivals the morning recaps tell of: green-night growth, the mayor's settlers, newcomers on high morale. */
+const ARRIVALS = [/^\+(\d+) villagers arrived\./, /^The ship is back: (\d+) new settlers joined/, /^Morale is high: (\d+) newcomers? /];
+
+/**
+ * Saves that got their roster after people had already arrived gave everyone the landing date.
+ * Give back the real dates the recaps remember: the most recent arrivals go to the most recently named villagers
+ * among those still showing the landing date. Arrivals already on the roster under their own date are left alone,
+ * and nothing before the town's last fall counts.
+ */
+export function redateRoster(t: Town, recaps: Recap[], landed: string): void {
+  const roster = t.roster;
+  if (!roster) return;
+  const sorted = [...recaps].sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0));
+  let lastFall = -1;
+  sorted.forEach((r, i) => {
+    if (r.events.some((e) => e.rule === 'fall')) lastFall = i;
+  });
+  const base = lastFall >= 0 ? sorted[lastFall].date : landed;
+  const arrivals: { date: string; n: number }[] = [];
+  for (const r of sorted.slice(lastFall + 1)) {
+    if (r.id === 'welcome') continue;
+    for (const e of r.events) {
+      for (const re of ARRIVALS) {
+        const m = re.exec(e.text);
+        if (m) arrivals.push({ date: r.date, n: Number(m[1]) });
+      }
+    }
+  }
+  const dated = new Set(roster.map((v) => v.arrived));
+  const pool = roster.filter((v) => v.arrived === base).sort((a, b) => b.id - a.id);
+  let next = 0;
+  for (const a of arrivals.reverse()) {
+    if (a.date <= base || dated.has(a.date)) continue;
+    for (let i = 0; i < a.n && next < pool.length; i++) pool[next++].arrived = a.date;
+  }
+}
+
 /**
  * Who has a second trade from an active special building. The share matches the villagers of that type on the town map,
  * and the same people keep it as long as the building stays in use.
  */
-export function rosterRoles(t: Town): Map<number, SpecialKind> {
+export function rosterRoles(t: Town): Map<number, Role> {
   const roster = t.roster ?? [];
-  const counts = new Map<SpecialKind, number>();
+  const counts = new Map<Role, number>();
   for (const k of villagerRoles(t, crowdSize(t.population))) if (k) counts.set(k, (counts.get(k) ?? 0) + 1);
-  const out = new Map<number, SpecialKind>();
+  const out = new Map<number, Role>();
   for (const [kind, count] of counts) {
     const order = roster.filter((v) => !out.has(v.id)).sort((a, b) => rank(a.id, kind) - rank(b.id, kind));
     for (const v of order.slice(0, count)) out.set(v.id, kind);
@@ -178,12 +215,12 @@ export function rosterRoles(t: Town): Map<number, SpecialKind> {
   return out;
 }
 
-function rank(id: number, kind: SpecialKind): number {
+function rank(id: number, kind: Role): number {
   return makeRng(`role:${kind}:${id}`)();
 }
 
 /** "Farmer", or "Farmer and watchman" while the villager also serves a special building. */
-export function tradeLabel(v: Villager, role?: SpecialKind): string {
+export function tradeLabel(v: Villager, role?: Role): string {
   if (!role) return v.job;
   return `${v.job} and ${ROLES[role].name.toLowerCase()}`;
 }
@@ -214,7 +251,7 @@ export function shortDate(ymd: string): string {
  * Who says a villager comment: a random villager from the roster. A watchman's line comes from someone who
  * stands watch, and an ordinary villager's sprite (man or woman) gets a name to match, where the roster has one.
  */
-export function speakerName(t: Town, role: SpecialKind | null, female: boolean | null, rand: () => number): string | null {
+export function speakerName(t: Town, role: Role | null, female: boolean | null, rand: () => number): string | null {
   const roster = t.roster ?? [];
   if (!roster.length) return null;
   const roles = rosterRoles(t);
@@ -226,3 +263,6 @@ export function speakerName(t: Town, role: SpecialKind | null, female: boolean |
   const pool = tiers.find((p) => p.length)!;
   return pool[Math.floor(rand() * pool.length)].name;
 }
+
+/** A building trade a villager can hold on the roster: the special buildings', the Mine's and the Prospector's Outpost's. */
+type Role = SpecialKind | Exclude<keyof typeof ROLES, 'coven'>;

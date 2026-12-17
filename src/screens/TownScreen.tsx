@@ -1,8 +1,8 @@
 import { useMemo, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import type { Ctx } from '../App';
 import { art, buildingArt, roleSprite, villagerSprite } from '../art';
 import GiverIntro from '../components/GiverIntro';
-import StatBar from '../components/StatBar';
 import VillageChip from '../components/VillageChip';
 import VillagerChatter from '../components/VillagerChatter';
 import { newsFor } from '../engine/chatter';
@@ -12,7 +12,7 @@ import { makeRng } from '../engine/rng';
 import type { Building, SpecialKind } from '../engine/types';
 import { LostRecord, Roster } from '../components/Roster';
 import { rosterRoles, speakerName } from '../engine/roster';
-import { crowdSize, ROLES, villagerRoles } from '../engine/villagers';
+import { crowdRoles, crowdSize, ROLES } from '../engine/villagers';
 
 /**
  * Where buildings stand on the day map, as % of the map (x = centre, y = bottom edge).
@@ -71,9 +71,10 @@ export default function TownScreen({ ctx }: { ctx: Ctx }) {
   const villagers = useMemo(() => {
     const n = crowdSize(t.population);
     const rng = makeRng(`villagers:${n}`);
-    const roles = villagerRoles(t, n);
+    // The villagers, then the Coven's witches (who aren't villagers and aren't on the roster).
+    const roles = crowdRoles(t, n);
     let ordinary = 0;
-    return Array.from({ length: n }, (_, i) => {
+    return Array.from({ length: roles.length }, (_, i) => {
       const role = roles[i];
       // ordinary villagers are counted on their own so they alternate man, woman, man ...
       // villagerSprite: even ordinary villagers are men, odd ones women. Building sprites don't say.
@@ -83,9 +84,9 @@ export default function TownScreen({ ctx }: { ctx: Ctx }) {
       const b = WALK[Math.floor(rng() * WALK.length)];
       return {
         i,
+        female,
         sprite: look.src,
         role,
-        female,
         standIn: look.standIn,
         x1: a[0] + (rng() - 0.5) * 6,
         y1: a[1] + (rng() - 0.5) * 4,
@@ -104,100 +105,103 @@ export default function TownScreen({ ctx }: { ctx: Ctx }) {
 
   return (
     <div className="stack">
-      <StatBar ctx={ctx} />
-      {picked && (
-        <div className="panel picked">
-          <img src={buildingArt(picked, t, away)} alt="" />
-          <div>
-            <h3>
-              {BUILDING_INFO[picked.kind].name}
-              {picked.status !== 'active' && <span className={`tag ${picked.status}`}>{picked.status}</span>}
-            </h3>
-            <p className="muted">{BUILDING_INFO[picked.kind].effect}</p>
-            {picked.kind === 'dock' && away && (
-              <p className="small">
-                The ship is away fetching settlers. Back in {daysUntilSettlers(ctx.game, ctx.today)} day{daysUntilSettlers(ctx.game, ctx.today) === 1 ? '' : 's'}.
-              </p>
-            )}
-            {picked.kind in ROLES && picked.status === 'active' && workers > 0 && (
-              <p className="small">
-                {workers} villager{workers === 1 ? '' : 's'} also work{workers === 1 ? 's' : ''} here as {workers === 1 ? 'a ' : ''}
-                {ROLES[picked.kind as SpecialKind][workers === 1 ? 'name' : 'plural'].toLowerCase()}.
-              </p>
-            )}
-            {picked.kind === 'townhall' && <LostRecord lost={t.lost ?? []} />}
-            {picked.status !== 'active' && (
-              <button className="btn small" onClick={() => ctx.setTab('build')}>
-                Restore in the build menu
+      <VillageChip ctx={ctx} />
+      <div className="map-wrap">
+        <div ref={mapRef} className={`map ${night ? 'night' : ''}`} style={{ backgroundImage: `url(${art('vc_map_town_day')})` }}>
+          {sorted.map((b) => {
+            const p = slotPos(b.slot);
+            return (
+              <button
+                key={b.id}
+                className={`bldg ${b.status}`}
+                style={{ left: `${p.x}%`, top: `${p.y}%`, width: `${p.w * (KIND_SCALE[b.kind] ?? 1)}%`, zIndex: Math.round(p.y * 10) }}
+                onClick={() => setPicked(b)}
+                aria-label={`${BUILDING_INFO[b.kind].name}${b.status !== 'active' ? ` (${b.status})` : ''}`}
+              >
+                <img src={buildingArt(b, t, away)} alt="" draggable={false} />
               </button>
-            )}
-          </div>
-          <button className="close" onClick={() => setPicked(null)} aria-label="Close">
-            ×
+            );
+          })}
+          {villagers.map((v) => (
+            <img
+              key={v.i}
+              ref={(el) => {
+                villagerEls.current[v.i] = el;
+              }}
+              className={`villager${v.role ? ` role role-${v.role}` : ''}${v.standIn ? ' stand-in' : ''}`}
+              src={v.sprite}
+              alt={v.role ? ROLES[v.role].name : ''}
+              style={
+                {
+                  left: `${v.x1}%`,
+                  top: `${v.y1}%`,
+                  zIndex: Math.round(v.y1 * 10) + 1,
+                  '--dx': `${v.dx * 3.6}px`,
+                  '--dy': `${v.dy * 6.4}px`,
+                  animationDuration: `${v.dur}s, 0.6s`,
+                  animationDelay: `${v.delay}s, 0s`,
+                } as React.CSSProperties
+              }
+            />
+          ))}
+          {Array.from({ length: shownVamps }, (_, i) => (
+            <img
+              key={`v${i}`}
+              className="vampire"
+              src={art('vc_npc_vampire_silhouette')}
+              alt="A vampire"
+              style={{ left: `${76 + (i % 3) * 7 - (i > 2 ? 4 : 0)}%`, top: `${29 + Math.floor(i / 3) * 5}%`, animationDelay: `${i * 0.7}s` }}
+            />
+          ))}
+          <VillagerChatter
+            mapRef={mapRef}
+            speakers={villagerEls}
+            roles={villagers.map((v) => v.role)}
+            color={t.lastColor ?? 'amber'}
+            today={ctx.today}
+            news={newsFor(ctx.game, ctx.today)}
+            female={villagers.map((v) => v.female)}
+            nameFor={(role, female) => speakerName(t, role === 'coven' ? null : role, female, Math.random)}
+          />
+          <button className="daynight" onClick={() => setNight((n) => !n)} aria-label={night ? 'Show day' : 'Show night'}>
+            {night ? 'Night' : 'Day'}
           </button>
         </div>
-      )}
-      {!picked && <p className="panel pick-hint muted small">Tap a building to see what it does.</p>}
-      <VillageChip ctx={ctx} />
-      <div ref={mapRef} className={`map ${night ? 'night' : ''}`} style={{ backgroundImage: `url(${art('vc_map_town_day')})` }}>
-        {sorted.map((b) => {
-          const p = slotPos(b.slot);
-          return (
-            <button
-              key={b.id}
-              className={`bldg ${b.status}`}
-              style={{ left: `${p.x}%`, top: `${p.y}%`, width: `${p.w * (KIND_SCALE[b.kind] ?? 1)}%`, zIndex: Math.round(p.y * 10) }}
-              onClick={() => setPicked(b)}
-              aria-label={`${BUILDING_INFO[b.kind].name}${b.status !== 'active' ? ` (${b.status})` : ''}`}
-            >
-              <img src={buildingArt(b, t, away)} alt="" draggable={false} />
-            </button>
-          );
-        })}
-        {villagers.map((v) => (
-          <img
-            key={v.i}
-            ref={(el) => {
-              villagerEls.current[v.i] = el;
-            }}
-            className={`villager${v.role ? ` role role-${v.role}` : ''}${v.standIn ? ' stand-in' : ''}`}
-            src={v.sprite}
-            alt={v.role ? ROLES[v.role].name : ''}
-            style={
-              {
-                left: `${v.x1}%`,
-                top: `${v.y1}%`,
-                zIndex: Math.round(v.y1 * 10) + 1,
-                '--dx': `${v.dx * 3.6}px`,
-                '--dy': `${v.dy * 6.4}px`,
-                animationDuration: `${v.dur}s, 0.6s`,
-                animationDelay: `${v.delay}s, 0s`,
-              } as React.CSSProperties
-            }
-          />
-        ))}
-        {Array.from({ length: shownVamps }, (_, i) => (
-          <img
-            key={`v${i}`}
-            className="vampire"
-            src={art('vc_npc_vampire_silhouette')}
-            alt="A vampire"
-            style={{ left: `${76 + (i % 3) * 7 - (i > 2 ? 4 : 0)}%`, top: `${29 + Math.floor(i / 3) * 5}%`, animationDelay: `${i * 0.7}s` }}
-          />
-        ))}
-        <VillagerChatter
-          mapRef={mapRef}
-          speakers={villagerEls}
-          roles={villagers.map((v) => v.role)}
-          color={t.lastColor ?? 'amber'}
-          today={ctx.today}
-          news={newsFor(ctx.game, ctx.today)}
-          female={villagers.map((v) => v.female)}
-          nameFor={(role, female) => speakerName(t, role, female, Math.random)}
-        />
-        <button className="daynight" onClick={() => setNight((n) => !n)} aria-label={night ? 'Show day' : 'Show night'}>
-          {night ? 'Night' : 'Day'}
-        </button>
+        {picked &&
+          // Drawn on the page itself so it floats in the middle of the screen, in front of the map.
+          createPortal(
+            <div className="panel picked" role="dialog" aria-label={BUILDING_INFO[picked.kind].name}>
+              <img src={buildingArt(picked, t, away)} alt="" />
+              <div>
+                <h3>
+                  {BUILDING_INFO[picked.kind].name}
+                  {picked.status !== 'active' && <span className={`tag ${picked.status}`}>{picked.status}</span>}
+                </h3>
+                <p className="muted">{BUILDING_INFO[picked.kind].effect}</p>
+                {picked.kind === 'dock' && away && (
+                  <p className="small">
+                    The ship is away fetching settlers. Back in {daysUntilSettlers(ctx.game, ctx.today)} day{daysUntilSettlers(ctx.game, ctx.today) === 1 ? '' : 's'}.
+                  </p>
+                )}
+                {picked.kind in ROLES && picked.status === 'active' && workers > 0 && (
+                  <p className="small">
+                    {workers} villager{workers === 1 ? '' : 's'} also work{workers === 1 ? 's' : ''} here as {workers === 1 ? 'a ' : ''}
+                    {ROLES[picked.kind as SpecialKind][workers === 1 ? 'name' : 'plural'].toLowerCase()}.
+                  </p>
+                )}
+                {picked.kind === 'townhall' && <LostRecord lost={t.lost ?? []} />}
+                {picked.status !== 'active' && (
+                  <button className="btn small" onClick={() => ctx.setTab('build')}>
+                    Restore in the build menu
+                  </button>
+                )}
+              </div>
+              <button className="close" onClick={() => setPicked(null)} aria-label="Close">
+                ×
+              </button>
+            </div>,
+            document.body,
+          )}
       </div>
 
       <Roster town={t} />

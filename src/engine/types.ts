@@ -4,6 +4,10 @@ export type Color = 'green' | 'amber' | 'red';
 export type Morale = 'high' | 'medium' | 'low';
 
 export type SpecialKind = 'watchtower' | 'temple' | 'apothecary' | 'trainingyard' | 'library';
+/** Buildings that give some villagers a second trade (and its own sprite): the specials, the Mine and the Prospector's Outpost. */
+export type RoleKind = SpecialKind | 'mine' | 'outpost';
+/** Everyone who walks the town map: villagers with a trade, plus the Coven's witches, who aren't villagers. */
+export type CrowdKind = RoleKind | 'coven';
 /** Buildings that stay standing whatever happens (no disuse, no ruin, survive a fall) and don't count as specials. */
 export type LastingKind = 'mine' | 'coven' | 'outpost';
 export type BuildingKind = SpecialKind | 'dwelling' | LastingKind | 'dock' | 'townhall' | 'forestedge';
@@ -41,6 +45,8 @@ export interface Town {
   lost?: LostVillager[];
   /** Id for the next villager to arrive. */
   nextVillagerId?: number;
+  /** True once arrival dates were checked against the town's history (saves that got their roster late). */
+  rosterDated?: boolean;
   /** Colours of the last 7 nights, oldest first. Kept through a fall. Missing in older saves until the game next opens. */
   moons?: Color[];
   /** Missing in older saves until the game next opens. Kept through a fall. */

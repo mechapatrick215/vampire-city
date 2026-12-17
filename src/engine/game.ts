@@ -22,7 +22,7 @@ import { addDays, dayOfWeek, localDate, questWeekFor } from './time';
 import { build, hasActive, hasBuilt, newTown, populationCap, restore } from './town';
 import { chance, makeRng } from './rng';
 import { PROSPECT_INTRO, PROSPECT_INTRO_AGAIN } from './intros';
-import { addVillagers, syncRoster } from './roster';
+import { addVillagers, redateRoster, syncRoster } from './roster';
 import { MORALE_NIGHTS, moraleFor } from './morale';
 import type { BodyRecord, BuildKind, GameState, VillageRecords, WitchHunt, GiverId, GiverIntro, NightLog, QuestOffer, QuestType, Recap, RecapEvent, SleepRecord, SpecialKind, WorkoutRecord } from './types';
 
@@ -77,6 +77,7 @@ export function newGame(now: Date, today: string): GameState {
     nextId: 1,
   };
   addVillagers(state.town, state.town.population, today);
+  state.town.rosterDated = true;
   state.recaps.push({
     id: 'welcome',
     date: today,
@@ -108,11 +109,15 @@ function clone(state: GameState): GameState {
  */
 function ensureRoster(state: GameState, today: string): void {
   const t = state.town;
+  const landed = state.recaps.find((r) => r.id === 'welcome')?.date ?? localDate(state.startedAt, '+00:00');
   if (!t.roster) {
-    const landed = state.recaps.find((r) => r.id === 'welcome')?.date ?? localDate(state.startedAt, '+00:00');
     syncRoster(t, landed);
   } else if (t.roster.length !== t.population) {
     syncRoster(t, today);
+  }
+  if (!t.rosterDated) {
+    redateRoster(t, state.recaps, landed);
+    t.rosterDated = true;
   }
 }
 

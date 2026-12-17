@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import commentsText from '../content/villager-comments.md?raw';
-import { FIRST_MS, GAP_MS, parseComments, pickComment, SHOW_MS, SPEAKER_FOR, TYPE_MS } from '../engine/chatter';
-import type { Color, SpecialKind, TownNews } from '../engine/types';
+import { FIRST_MS, GAP_MS, parseComments, pickComment, SHOW_MS, SPEAKER_FOR, TYPE_MS, type TownTopic } from '../engine/chatter';
+import type { Color, CrowdKind, TownNews } from '../engine/types';
 
 const BOOK = parseComments(commentsText);
 /** Space kept between the speech box and the edge of the map, in pixels. */
@@ -14,12 +14,12 @@ interface Props {
   /** The villager pictures on the map, by crowd index. */
   speakers: RefObject<(HTMLElement | null)[]>;
   /** Role of each villager in the crowd (null = ordinary villager). */
-  roles: (SpecialKind | null)[];
+  roles: (CrowdKind | null)[];
   color: Color;
   today: string;
   news: TownNews[];
   /** Who is saying it, by the speaker's role and look (true = a woman's sprite, null = can't tell). */
-  nameFor?: (role: SpecialKind | null, female: boolean | null) => string | null;
+  nameFor?: (role: CrowdKind | null, female: boolean | null) => string | null;
   /** Man or woman for each villager in the crowd, where the sprite shows it. */
   female?: (boolean | null)[];
 }
@@ -59,11 +59,17 @@ export default function VillagerChatter({ mapRef, speakers, roles, color, today,
     const next = () => {
       const { roles: crowd, color: c, today: d, news: n } = live.current;
       const els = speakers.current ?? [];
-      const present = crowd.map((_, i) => i).filter((i) => els[i]);
+      // The Coven's witches keep to themselves.
+      const present = crowd.map((_, i) => i).filter((i) => els[i] && crowd[i] !== 'coven');
       if (!present.length) return later(next, GAP_MS);
       const who = present[Math.floor(Math.random() * present.length)];
       const role = crowd[who];
-      const line = pickComment(BOOK, role ? SPEAKER_FOR[role] : 'villager', { color: c, today: d, news: n, count }, Math.random, recent);
+      // Witches or prospectors walking the town give the villagers something to talk about.
+      const topics: TownTopic[] = [];
+      if (crowd.includes('coven')) topics.push('witches');
+      if (crowd.includes('outpost')) topics.push('prospectors');
+      const speaker = role && role !== 'coven' ? SPEAKER_FOR[role] : 'villager';
+      const line = pickComment(BOOK, speaker, { color: c, today: d, news: n, count, topics }, Math.random, recent);
       if (!line) return;
       count++;
       recent.push(line.text);

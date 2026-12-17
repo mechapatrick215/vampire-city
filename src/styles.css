@@ -307,6 +307,13 @@ button {
   margin: 0 auto 6px;
 }
 
+@keyframes pop {
+  from {
+    transform: translate(-50%, -46%);
+    opacity: 0;
+  }
+}
+
 @keyframes up {
   from {
     transform: translateY(40px);
@@ -539,6 +546,18 @@ button {
   --role-glow: #b48cff;
   filter: sepia(0.5) saturate(2.5) hue-rotate(220deg) drop-shadow(0 0 1.5px var(--role-glow));
 }
+.villager.stand-in.role-mine {
+  --role-glow: #5aa7e0;
+  filter: sepia(0.6) saturate(0.6) brightness(0.75) drop-shadow(0 0 1.5px var(--role-glow));
+}
+.villager.stand-in.role-outpost {
+  --role-glow: #e0a35a;
+  filter: sepia(0.8) saturate(1.6) hue-rotate(-10deg) brightness(0.95) drop-shadow(0 0 1.5px var(--role-glow));
+}
+.villager.stand-in.role-coven {
+  --role-glow: #c25cff;
+  filter: sepia(0.5) saturate(2.5) hue-rotate(250deg) brightness(0.8) drop-shadow(0 0 2px var(--role-glow));
+}
 .villager.stand-in.role-apothecary {
   --role-glow: #6fdc7a;
   filter: sepia(0.5) saturate(2.5) hue-rotate(60deg) drop-shadow(0 0 1.5px var(--role-glow));
@@ -594,8 +613,22 @@ button {
   cursor: pointer;
 }
 
-.picked {
+.map-wrap {
   position: relative;
+}
+
+/* A building's details float in front of the map, in the middle of the screen, instead of pushing the map down. */
+.picked {
+  position: fixed;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: min(calc(100vw - 32px), 488px);
+  max-height: calc(100vh - 220px);
+  overflow-y: auto;
+  z-index: 1550;
+  box-shadow: 0 10px 30px #000c;
+  animation: pop 0.16s ease-out;
   display: flex;
   gap: 12px;
   align-items: center;
@@ -1410,12 +1443,6 @@ textarea {
 
 /* ---------- townsfolk roster and the record of the lost ---------- */
 
-.pick-hint {
-  margin: 0;
-  text-align: center;
-  border-style: dashed;
-}
-
 .roster-wrap > * + * {
   margin-top: 10px;
 }
@@ -1614,23 +1641,94 @@ textarea {
 
 /* ---------- the village chip above the map, and naming the village ---------- */
 
+/* Keeps the phone's status-bar strip solid, so the page doesn't scroll through it behind the pinned chip. */
+.app::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: env(safe-area-inset-top);
+  background: var(--bg);
+  z-index: 1600;
+}
+
 .village-chip {
+  /* Pinned to the top of the town page while the map scrolls under it. */
+  position: sticky;
+  top: env(safe-area-inset-top);
+  z-index: 1500;
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 12px;
+  box-shadow: 0 6px 16px #0008;
+}
+
+.village-top {
+  display: flex;
+  align-items: baseline;
   justify-content: space-between;
   gap: 10px;
-  padding: 8px 12px;
+}
+
+.village-now {
+  display: flex;
+  gap: 6px;
+}
+
+.vstat {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 36px;
+  min-width: 0;
+  background: var(--panel-2);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  cursor: pointer;
+}
+.vstat img {
+  width: 18px;
+  height: 18px;
+  object-fit: contain;
+}
+.vstat img.tall {
+  height: 22px;
+}
+.vstat b {
+  font-family: var(--pixel);
+  font-size: 17px;
+}
+.vstat small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.vstat.azurite b {
+  color: #8fc3ff;
+}
+.vstat.warn {
+  border-color: #6b4f22;
+  color: var(--amber);
+}
+.vstat.danger {
+  border-color: #7a2d28;
+  color: var(--red);
+  background: #221314;
+}
+
+.records-label {
+  color: var(--muted);
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
 }
 
 .village-name {
-  background: none;
-  border: 0;
-  padding: 0;
-  color: var(--gold);
   font-family: var(--pixel);
   font-size: 18px;
-  text-align: left;
-  cursor: pointer;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1645,6 +1743,8 @@ textarea {
 
 .village-records {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
   gap: 10px;
   background: none;
   border: 0;
@@ -1697,12 +1797,6 @@ textarea {
 }
 
 /* ---------- morale ---------- */
-
-.village-left {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
 
 .village-morale {
   background: none;
@@ -1786,4 +1880,13 @@ textarea {
   from {
     opacity: 0;
   }
+}
+
+/* Renaming the village, in Settings. */
+.village-setting {
+  align-items: center;
+  justify-content: space-between;
+}
+.village-setting p {
+  margin: 0;
 }

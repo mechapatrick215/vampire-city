@@ -4,7 +4,7 @@ import { doNameVillage } from '../engine/game';
 
 /**
  * Asks for the village's name. Shown on its own on first launch (and once for older saves);
- * `onDone` makes it a rename from the village chip, which can be cancelled.
+ * `onDone` makes it a rename from Settings, which can be cancelled.
  */
 export default function VillageNamePrompt({ ctx, onDone }: { ctx: Ctx; onDone?: () => void }) {
   const [name, setName] = useState(ctx.game.villageName ?? '');
@@ -24,7 +24,7 @@ export default function VillageNamePrompt({ ctx, onDone }: { ctx: Ctx; onDone?: 
         }}
       >
         <h3>{onDone ? 'Rename your village' : 'Name your village'}</h3>
-        <p className="muted">{onDone ? 'The new name goes above the town map.' : 'The settlers have landed. What will they call this place?'}</p>
+        <p className="muted">{onDone ? 'The new name shows at the top of the town page.' : 'The settlers have landed. What will they call this place?'}</p>
         <input
           type="text"
           value={name}
