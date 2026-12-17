@@ -2,7 +2,7 @@
 
 Reads art/source/*.png and writes public/art/*.webp:
   - buildings, ruins, the vampire: plain background removed, cropped, max 320px
-  - map backgrounds: resized to 540px wide
+  - map backgrounds and cutscenes (vc_cut_*): resized to 540px wide, background kept
   - questgiver portraits (vc_npc_<who>_portrait.png): resized to 256px, background kept
   - sprite and icon sheets: cut into one file per figure (man_0.webp, woman_0.webp, icon_0.webp ...)
   - building villager sheets: vc_sprite_priests_sheet.png -> priest_0.webp, priest_1.webp ...
@@ -185,7 +185,8 @@ def main():
             make_icons(im)
             print("ok", name)
             continue
-        if name.startswith("vc_map_"):
+        if name.startswith("vc_map_") or name.startswith("vc_cut_"):
+            # maps and full-screen cutscenes keep their background
             out = fit(im.convert("RGB"), 540)
             save(out, name)
         elif name.startswith("vc_npc_") and name.endswith("_portrait"):
