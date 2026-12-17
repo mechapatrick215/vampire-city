@@ -18,24 +18,29 @@ interface Props {
   color: Color;
   today: string;
   news: TownNews[];
+  /** Who is saying it, by the speaker's role and look (true = a woman's sprite, null = can't tell). */
+  nameFor?: (role: SpecialKind | null, female: boolean | null) => string | null;
+  /** Man or woman for each villager in the crowd, where the sprite shows it. */
+  female?: (boolean | null)[];
 }
 
 interface Saying {
   who: number;
   text: string;
   shown: number;
+  name: string | null;
 }
 
 /**
  * One villager at a time says something above their head: typed out letter by letter,
  * kept for 5 seconds, then a 15 second pause before the next. The speaker stops walking while talking.
  */
-export default function VillagerChatter({ mapRef, speakers, roles, color, today, news }: Props) {
+export default function VillagerChatter({ mapRef, speakers, roles, color, today, news, nameFor, female }: Props) {
   const [say, setSay] = useState<Saying | null>(null);
   const [pos, setPos] = useState<{ left: number; top: number; tail: number; below: boolean } | null>(null);
   const box = useRef<HTMLDivElement>(null);
-  const live = useRef({ roles, color, today, news });
-  live.current = { roles, color, today, news };
+  const live = useRef({ roles, color, today, news, nameFor, female });
+  live.current = { roles, color, today, news, nameFor, female };
   const newsKey = news.map((n) => `${n.kind}:${n.change}`).join(',');
 
   useEffect(() => {
@@ -67,7 +72,8 @@ export default function VillagerChatter({ mapRef, speakers, roles, color, today,
       paused = els[who] ?? null;
       if (paused) paused.style.animationPlayState = 'paused';
       setPos(null);
-      setSay({ who, text: line.text, shown: 0 });
+      const name = live.current.nameFor?.(role, live.current.female?.[who] ?? null) ?? null;
+      setSay({ who, text: line.text, shown: 0, name });
 
       let k = 0;
       const type = () => {
@@ -133,6 +139,7 @@ export default function VillagerChatter({ mapRef, speakers, roles, color, today,
       <span className="chatter-rest" aria-hidden="true">
         {say.text.slice(say.shown)}
       </span>
+      {say.name && <span className="chatter-who">{say.name}</span>}
     </div>
   );
 }

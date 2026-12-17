@@ -117,3 +117,20 @@ describe('villager roster', () => {
     expect(shortDate('2026-11-20')).toBe('20 Nov 26');
   });
 });
+
+describe('who says a villager comment', () => {
+  it('is a villager from the roster, matching the speaker where it can', async () => {
+    const { speakerName } = await import('./roster');
+    const t = withBuilding(newTown(), 'watchtower');
+    addVillagers(t, 112, DAY);
+    const names = new Set(t.roster!.map((v) => v.name));
+    const watch = new Set(t.roster!.filter((v) => rosterRoles(t).get(v.id) === 'watchtower').map((v) => v.name));
+    for (let i = 0; i < 30; i++) {
+      const r = () => (i + 0.5) / 30;
+      expect(names.has(speakerName(t, null, true, r)!)).toBe(true);
+      expect(t.roster!.find((v) => v.name === speakerName(t, null, true, r))!.female).toBe(true);
+      expect(watch.has(speakerName(t, 'watchtower', null, r)!)).toBe(true);
+    }
+    expect(speakerName(newTown(), null, null, Math.random)).toBeNull();
+  });
+});

@@ -209,3 +209,20 @@ export function shortDate(ymd: string): string {
   if (!y || !m || !d) return ymd;
   return `${Number(d)} ${MONTHS[Number(m) - 1]} ${y.slice(2)}`;
 }
+
+/**
+ * Who says a villager comment: a random villager from the roster. A watchman's line comes from someone who
+ * stands watch, and an ordinary villager's sprite (man or woman) gets a name to match, where the roster has one.
+ */
+export function speakerName(t: Town, role: SpecialKind | null, female: boolean | null, rand: () => number): string | null {
+  const roster = t.roster ?? [];
+  if (!roster.length) return null;
+  const roles = rosterRoles(t);
+  const tiers = [
+    roster.filter((v) => (roles.get(v.id) ?? null) === role && (female === null || v.female === female)),
+    roster.filter((v) => (roles.get(v.id) ?? null) === role),
+    roster,
+  ];
+  const pool = tiers.find((p) => p.length)!;
+  return pool[Math.floor(rand() * pool.length)].name;
+}
