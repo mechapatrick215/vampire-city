@@ -212,6 +212,9 @@ def main():
                 manifest["files"].append(f"vc_prop_tombstone_{i}")
             print("ok", name)
             continue
+        elif name.startswith("vc_tile_"):
+            # repeating ground tiles (the graveyard's plots): resized, background kept
+            save(fit(im.convert("RGB"), 512), name)
         elif name.startswith("vc_sprite_"):
             print("skipped", name, "- not a sheet this script knows; check the file name")
             continue
