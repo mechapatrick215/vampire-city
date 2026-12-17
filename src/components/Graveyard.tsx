@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import manifest from '../art-manifest.json';
 import { art } from '../art';
-import { graveLayout, wobble } from '../engine/graveyard';
+import { graveLayout, stoneFor, wobble } from '../engine/graveyard';
 import { shortDate } from '../engine/roster';
 import type { LostVillager } from '../engine/types';
 import './graveyard.css';
@@ -100,7 +100,7 @@ export function Graveyard({ lost }: { lost: LostVillager[] }) {
                 aria-pressed={open === i}
               >
                 {STONE_ART.length ? (
-                  <img src={art(STONE_ART[i % STONE_ART.length])} alt="" draggable={false} />
+                  <img src={art(STONE_ART[stoneFor(i, STONE_ART.length)])} alt="" draggable={false} />
                 ) : (
                   <StandInStone kind={kind} fresh={fresh} />
                 )}

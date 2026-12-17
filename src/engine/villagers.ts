@@ -54,6 +54,6 @@ export function villagerRoles(town: Town, shown: number): (RoleKind | null)[] {
 /** The whole crowd on the town map: the villagers shown (see villagerRoles), then the Coven's witches, if it stands. */
 export function crowdRoles(town: Town, shown: number): (CrowdKind | null)[] {
   const out: (CrowdKind | null)[] = villagerRoles(town, shown);
-  if (town.buildings.some((b) => b.kind === 'coven' && b.status !== 'ruin')) for (let i = 0; i < COVEN_WITCHES; i++) out.push('coven');
+  if (town.buildings.some((b) => b.kind === 'coven' && b.status === 'active')) for (let i = 0; i < COVEN_WITCHES; i++) out.push('coven');
   return out;
 }

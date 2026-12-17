@@ -1,5 +1,5 @@
-import { buildCost, isLasting, RULES, SPECIALS } from './rules';
-import type { Building, BuildingKind, BuildKind, SpecialKind, Town } from './types';
+import { buildCost, canShutterKind, isLasting, RULES, SPECIALS } from './rules';
+import type { Building, BuildingKind, BuildKind, Town } from './types';
 
 const START_KINDS: { kind: BuildingKind; variant?: 'a' | 'b' | 'c' }[] = [
   { kind: 'dock' },
@@ -56,7 +56,7 @@ export function hasBuilt(t: Town, kind: BuildingKind): boolean {
   return t.buildings.some((b) => b.kind === kind && b.status !== 'ruin');
 }
 
-export function hasActive(t: Town, kind: SpecialKind): boolean {
+export function hasActive(t: Town, kind: BuildingKind): boolean {
   return t.buildings.some((b) => b.kind === kind && b.status === 'active');
 }
 
@@ -81,9 +81,9 @@ export function standingDwellings(t: Town): number {
   return t.buildings.filter((b) => b.kind === 'dwelling' && b.status !== 'ruin').length;
 }
 
-/** Special buildings the town has standing (active or disused; ruins don't count). */
+/** Special buildings in use, for the 30-villagers-per-special rule. Shuttered, disused and ruined ones don't count. */
 export function standingSpecials(t: Town): number {
-  return t.buildings.filter((b) => (SPECIALS as string[]).includes(b.kind) && b.status !== 'ruin').length;
+  return activeSpecials(t).length;
 }
 
 /** Villagers needed before a new building of this kind can be raised: 30 per special counting the new one, 200 for the Mine, none for dwellings. */
@@ -132,13 +132,38 @@ export function build(t: Town, kind: BuildKind, id: string): Town {
   return next;
 }
 
-export function restore(t: Town, buildingId: string): Town {
+/**
+ * Can this building be brought back into use? A disused special (shuttered, or fallen idle) needs room under the
+ * 30-villagers-per-special rule, like a new one. Ruins and dwellings are never gated.
+ */
+export function canRestore(t: Town, buildingId: string): { ok: boolean; reason?: string; noGold?: boolean } {
   const b = t.buildings.find((x) => x.id === buildingId);
-  if (!b || b.status === 'active') throw new Error('Nothing to restore');
-  if (t.gold < RULES.restoreCost) throw new Error(`Needs ${RULES.restoreCost} gold`);
+  if (!b || b.status === 'active') return { ok: false, reason: 'Nothing to restore' };
+  if (b.status === 'disused' && (SPECIALS as string[]).includes(b.kind)) {
+    const need = (standingSpecials(t) + 1) * RULES.popPerSpecial;
+    if (t.population < need) {
+      return { ok: false, reason: `Reopening it makes ${standingSpecials(t) + 1} special buildings in use, which needs ${need} villagers. You have ${t.population}.` };
+    }
+  }
+  if (t.gold < RULES.restoreCost) return { ok: false, reason: `Needs ${RULES.restoreCost} gold`, noGold: true };
+  return { ok: true };
+}
+
+export function restore(t: Town, buildingId: string): Town {
+  const check = canRestore(t, buildingId);
+  if (!check.ok) throw new Error(check.reason);
   const next = cloneTown(t);
   next.gold -= RULES.restoreCost;
   next.buildings.find((x) => x.id === buildingId)!.status = 'active';
+  return next;
+}
+
+/** Close a building: it stands disused until reopened for 40 gold. */
+export function shutter(t: Town, buildingId: string): Town {
+  const b = t.buildings.find((x) => x.id === buildingId);
+  if (!b || b.status !== 'active' || !canShutterKind(b.kind)) throw new Error('That building can’t be shuttered.');
+  const next = cloneTown(t);
+  next.buildings.find((x) => x.id === buildingId)!.status = 'disused';
   return next;
 }
 

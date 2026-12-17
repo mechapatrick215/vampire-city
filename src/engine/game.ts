@@ -17,14 +17,14 @@ import {
   type OfferContext,
   type QuestData,
 } from './quests';
-import { BUILDING_INFO, BUILDING_QUEST, bmi, goldFor, MINE_PARTS, QUESTS, RULES, SPECIALS } from './rules';
+import { BUILDING_INFO, BUILDING_QUEST, bmi, canShutterKind, goldFor, MINE_PARTS, QUESTS, RULES, SPECIALS } from './rules';
 import { addDays, dayOfWeek, localDate, questWeekFor } from './time';
-import { build, hasActive, hasBuilt, newTown, populationCap, restore } from './town';
+import { build, hasActive, hasBuilt, newTown, populationCap, restore, shutter } from './town';
 import { chance, makeRng } from './rng';
 import { PROSPECT_INTRO, PROSPECT_INTRO_AGAIN } from './intros';
 import { addVillagers, ensureStories, redateRoster, syncRoster } from './roster';
 import { MORALE_NIGHTS, moraleFor } from './morale';
-import type { BodyRecord, BuildKind, GameState, VillageRecords, WitchHunt, GiverId, GiverIntro, NightLog, QuestOffer, QuestType, Recap, RecapEvent, SleepRecord, SpecialKind, WorkoutRecord } from './types';
+import type { BodyRecord, Building, BuildKind, GameState, ShipNews, VillageRecords, WitchHunt, GiverId, GiverIntro, NightLog, QuestOffer, QuestType, Recap, RecapEvent, SleepRecord, SpecialKind, WorkoutRecord } from './types';
 
 const KEEP_SNAPSHOTS = 10;
 const KEEP_RECAPS = 120;
@@ -365,6 +365,8 @@ function rollWeek(state: GameState, today: string): void {
   checkOtho(state, today);
   checkMayor(state, today);
   checkRecruit(state, today);
+  checkSale(state, today);
+  checkAzurite(state, today);
   const folk = unlockFolk(state, today);
   if (folk.length) state.pending.events.push({ text: `New codex page${folk.length > 1 ? 's' : ''} in Townsfolk.`, tone: 'info' });
   if (waitingForSaturday(state, today)) return;
@@ -514,13 +516,25 @@ function checkMayor(state: GameState, today: string): void {
   queueIntro(state, 'mayor', state.board.mayorFrom!);
 }
 
-/** Is Captain Hargrave's ship away fetching settlers on this day? */
-export function shipAway(state: Pick<GameState, 'recruit'>, day: string): boolean {
-  return Boolean(state.recruit && day < state.recruit.arrivesOn);
+/** Is Captain Hargrave's ship away on this day, fetching settlers or selling azurite? */
+export function shipAway(state: Pick<GameState, 'recruit' | 'sale'>, day: string): boolean {
+  return Boolean((state.recruit && day < state.recruit.arrivesOn) || (state.sale && day < state.sale.arrivesOn));
+}
+
+/** Why the ship is away, for the Dock: 'recruit', 'sale', or null when it's in harbor. */
+export function shipErrand(state: Pick<GameState, 'recruit' | 'sale'>): 'recruit' | 'sale' | null {
+  return state.recruit ? 'recruit' : state.sale ? 'sale' : null;
+}
+
+/** Days until the ship comes back from whatever voyage it is on (0 once it has). */
+export function daysUntilShip(state: Pick<GameState, 'recruit' | 'sale'>, today: string): number {
+  const back = state.recruit?.arrivesOn ?? state.sale?.arrivesOn;
+  if (!back) return 0;
+  return Math.max(0, Math.round((Date.parse(back) - Date.parse(today)) / 86400_000));
 }
 
 /** While the ship is away, the mayor stands in for the captain wherever he would appear. */
-export function standIn(state: Pick<GameState, 'recruit'>, day: string, giver: GiverId): GiverId {
+export function standIn(state: Pick<GameState, 'recruit' | 'sale'>, day: string, giver: GiverId): GiverId {
   return giver === 'captain' && shipAway(state, day) ? 'mayor' : giver;
 }
 
@@ -532,12 +546,13 @@ export function daysUntilSettlers(state: GameState, today: string): number {
 
 /** What a recruiting voyage costs: more once the Coven stands, because settlers are wary of witches. */
 export function recruitCost(state: Pick<GameState, 'town'>): number {
-  return hasBuilt(state.town, 'coven') ? RULES.recruitCostWithCoven : RULES.recruitCost;
+  return hasActive(state.town, 'coven') ? RULES.recruitCostWithCoven : RULES.recruitCost;
 }
 
 export function canRecruit(state: GameState, today: string): { ok: boolean; reason?: string; noGold?: boolean } {
   if (!mayorHere(state, today)) return { ok: false, reason: 'The mayor has not taken office yet.' };
   if (state.recruit) return { ok: false, reason: 'The ship is already away fetching settlers.' };
+  if (state.sale) return { ok: false, reason: 'The ship is away selling azurite. Recruit once it is back.' };
   const room = populationCap(state.town) - state.town.population;
   if (room < RULES.recruitCount) return { ok: false, reason: `No room for ${RULES.recruitCount} more. Build a dwelling first.` };
   const cost = recruitCost(state);
@@ -580,7 +595,86 @@ function checkRecruit(state: GameState, today: string): void {
       : ["I'm back from the mainland, but there wasn't a bed left in town for the settlers I brought, so they sailed on with the tide."];
   if (joined > 0 && left > 0) lines.push(`${left} more had to stay aboard: the dwellings are full. Build another and the next voyage will fill it.`);
   else lines.push('Whenever the town wants more hands, ask the mayor and I will sail again.');
-  ensureIntros(state).push({ giver: 'captain', showOn: today, seen: false, heading: 'New settlers have arrived', lines });
+  state.shipNews = {
+    kind: 'recruit',
+    date: today,
+    seen: false,
+    heading: joined > 0 ? 'New settlers have arrived' : 'The ship is back',
+    lines,
+    gain: joined > 0 ? `+${joined} villager${joined === 1 ? '' : 's'}` : 'No room for the settlers',
+    newFaces: joined > 0,
+  };
+}
+
+// ---------- selling azurite on the mainland ----------
+
+/** Has the town ever had azurite? Selling it is offered from then on. */
+export function azuriteKnown(state: Pick<GameState, 'azuriteFrom'>): boolean {
+  return Boolean(state.azuriteFrom);
+}
+
+/** Note the first day the town has azurite (from the Mine, the prospectors, or an older save that already had some). */
+function checkAzurite(state: GameState, today: string): void {
+  if (!state.azuriteFrom && (state.town.azurite ?? 0) > 0) state.azuriteFrom = today;
+}
+
+export function canSellAzurite(state: GameState, count: number): { ok: boolean; reason?: string } {
+  if (!azuriteKnown(state)) return { ok: false, reason: 'The town has no azurite to sell.' };
+  if (state.recruit) return { ok: false, reason: 'The ship is away fetching settlers. Sell once it is back.' };
+  if (state.sale) return { ok: false, reason: 'The ship is already away selling azurite.' };
+  const have = state.town.azurite ?? 0;
+  if (have < 1) return { ok: false, reason: 'No azurite in store.' };
+  if (!Number.isInteger(count) || count < 1 || count > have) return { ok: false, reason: `Choose 1 to ${have} azurite.` };
+  return { ok: true };
+}
+
+/** Load azurite on the ship to sell on the mainland: the gold comes back with the ship a week from today. */
+export function doSellAzurite(prev: GameState, count: number, today: string): GameState {
+  const check = canSellAzurite(prev, count);
+  if (!check.ok) throw new Error(check.reason);
+  const state = clone(prev);
+  state.town.azurite = (state.town.azurite ?? 0) - count;
+  state.sale = { paidOn: today, arrivesOn: addDays(today, RULES.saleDays), azurite: count, gold: count * RULES.azuriteGold };
+  return state;
+}
+
+/** The ship comes back from the mainland with the gold for the azurite. */
+function checkSale(state: GameState, today: string): void {
+  const s = state.sale;
+  if (!s || today < s.arrivesOn) return;
+  state.sale = null;
+  state.town.gold += s.gold;
+  state.pending.events.push({ text: `The ship is back: ${s.azurite} azurite sold on the mainland for ${s.gold} gold.`, rule: 'azurite', tone: 'good' });
+  state.shipNews = {
+    kind: 'sale',
+    date: today,
+    seen: false,
+    heading: 'The ship is back',
+    lines: [
+      `The mainland jewellers paid well for your blue stone: ${s.gold} gold for ${s.azurite} azurite.`,
+      'Whenever you have more, I will carry it across.',
+    ],
+    gain: `${s.gold} gold`,
+    azurite: s.azurite,
+    gold: s.gold,
+  };
+}
+
+/** The ship-returns cutscene, if it is waiting to be seen. */
+export function shipNewsDue(state: GameState): ShipNews | null {
+  return state.shipNews && !state.shipNews.seen ? state.shipNews : null;
+}
+
+export function doDismissShip(prev: GameState): GameState {
+  if (!shipNewsDue(prev)) return prev;
+  const state = clone(prev);
+  state.shipNews!.seen = true;
+  return state;
+}
+
+/** Did settlers move in today? Their first day gets the villagers talking about new faces. */
+export function newFacesToday(state: GameState, today: string): boolean {
+  return Boolean(state.shipNews?.kind === 'recruit' && state.shipNews.newFaces && state.shipNews.date === today);
 }
 
 /** Otho arrives the morning after all five special buildings first stand active together. */
@@ -613,6 +707,7 @@ export type WitchPay = WitchHunt['paidWith'];
 export function canHireWitches(state: GameState, pay: WitchPay): { ok: boolean; reason?: string; short?: boolean } {
   const t = state.town;
   if (!hasBuilt(t, 'coven')) return { ok: false, reason: 'Build the Witch’s Coven first.' };
+  if (!hasActive(t, 'coven')) return { ok: false, reason: 'The Coven is shuttered. Reopen it to hire the witches.' };
   if (state.witches) return { ok: false, reason: 'The witches are already out hunting.' };
   if (!t.vampiresRevealed || t.vampires <= 0) return { ok: false, reason: 'There are no vampires to hunt.' };
   if (pay === 'gold' && t.gold < RULES.witchGold) return { ok: false, reason: `Needs ${RULES.witchGold} gold.`, short: true };
@@ -682,7 +777,11 @@ function checkWitches(state: GameState, today: string): void {
 
 /** Each day since they last went out, the prospectors have a 10% chance of bringing back 1 azurite. */
 function checkProspectors(state: GameState, today: string): void {
-  if (!hasBuilt(state.town, 'outpost')) return;
+  if (!hasActive(state.town, 'outpost')) {
+    // Shuttered: nobody goes out, and reopening doesn't roll the days it stood empty.
+    if (hasBuilt(state.town, 'outpost')) state.prospectedThrough = today;
+    return;
+  }
   let day = state.prospectedThrough ?? addDays(today, -1);
   // Don't roll years of missed days at once.
   if (day < addDays(today, -60)) day = addDays(today, -60);
@@ -740,7 +839,44 @@ export function doRestore(prev: GameState, buildingId: string, today?: string): 
     checkOtho(state, today);
   }
   if (b?.kind === 'library') unlock(state, 'library');
+  // The prospectors set out again tomorrow.
+  if (b?.kind === 'outpost' && today) state.prospectedThrough = today;
   return state;
+}
+
+/**
+ * Shutter a building from the Town map: it stands disused, so its effect, its quests, its villagers' trade and its
+ * walkers on the map all stop, and it no longer counts toward the 30-villagers-per-special rule. A quest from it that is
+ * under way is cancelled with no reward (the player can pick another today). Witches already hunting finish their hunt.
+ */
+export function doShutter(prev: GameState, buildingId: string, today: string): GameState {
+  const b = prev.town.buildings.find((x) => x.id === buildingId);
+  if (!b || b.status !== 'active' || !canShutterKind(b.kind)) throw new Error('That building can’t be shuttered.');
+  const state = clone(prev);
+  state.town = shutter(state.town, buildingId);
+  const name = BUILDING_INFO[b.kind].name;
+  state.pending.events.push({ text: `You shuttered the ${name}.`, rule: 'disuse', tone: 'info' });
+  addNews(state, b.kind, 'disused', today);
+  const questType = (SPECIALS as string[]).includes(b.kind) ? BUILDING_QUEST[b.kind as SpecialKind] : null;
+  if (questType) {
+    const board = state.board;
+    const q = board.active;
+    if (q && q.type === questType) {
+      board.history.push({ weekStart: q.weekStart, type: q.type, target: q.target, reward: q.reward, progress: 0, paid: 0, outcome: 'abandoned', giver: q.giver });
+      board.active = null;
+      // Not the player's doing, so no wait before picking another; a past date also stops the captain auto-starting one.
+      board.abandonedOn = addDays(today, -1);
+      state.pending.events.push({ text: `Quest cancelled (${QUESTS[q.type].name}): the ${name} is shuttered.`, rule: 'quests', tone: 'warn' });
+    }
+    board.offers = board.offers.filter((o) => o.type !== questType);
+  }
+  return state;
+}
+
+/** Is a quest from this building under way, so shuttering it would cancel the quest? */
+export function shutterCancelsQuest(state: GameState, kind: Building['kind']): boolean {
+  if (!(SPECIALS as string[]).includes(kind)) return false;
+  return state.board.active?.type === BUILDING_QUEST[kind as SpecialKind];
 }
 
 export function doPickQuest(prev: GameState, offer: QuestOffer, today: string): GameState {

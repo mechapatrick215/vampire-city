@@ -314,6 +314,37 @@ export interface GameState {
   records?: VillageRecords;
   /** The morale splash screen: shown once, the next time the app opens after morale changes. */
   moraleNews?: MoraleNews | null;
+  /** Azurite the ship took to the mainland to sell: the ship is away until it comes back with the gold. */
+  sale?: AzuriteSale | null;
+  /** The first day the town had azurite: selling it by ship is offered from then on. */
+  azuriteFrom?: string;
+  /** The ship-returns cutscene: shown once, the next time the app opens after the ship comes back. */
+  shipNews?: ShipNews | null;
+}
+
+export interface AzuriteSale {
+  paidOn: string;
+  /** The morning the ship comes back with the gold. */
+  arrivesOn: string;
+  azurite: number;
+  gold: number;
+}
+
+export interface ShipNews {
+  kind: 'recruit' | 'sale';
+  /** The morning the ship came back. */
+  date: string;
+  seen: boolean;
+  heading: string;
+  /** The captain's words. */
+  lines: string[];
+  /** What came of it, e.g. "+10 villagers". */
+  gain: string;
+  /** Recruits: did anyone move in? Their first day in town gets the villagers talking. */
+  newFaces?: boolean;
+  /** Sales: azurite sent and gold brought back. */
+  azurite?: number;
+  gold?: number;
 }
 
 export interface WitchHunt {

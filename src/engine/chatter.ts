@@ -33,15 +33,20 @@ export interface CommentBook {
   news: Record<NewsChange, string[]>;
   /** Talk about who is in town: the Coven's witches, the prospectors. */
   town: Record<TownTopic, string[]>;
+  ship: Record<ShipTopic, string[]>;
 }
 
 /** Things in town the villagers talk about while they're there. */
 export type TownTopic = 'witches' | 'prospectors';
 export const TOWN_TOPICS: TownTopic[] = ['witches', 'prospectors'];
 
+/** Talk about the recruiting voyage: `newcomers` while the ship is away for settlers, `arrivals` on the day they land. */
+export type ShipTopic = 'newcomers' | 'arrivals';
+export const SHIP_TOPICS: ShipTopic[] = ['newcomers', 'arrivals'];
+
 /** Read the comments file: `## heading` starts a section, `- line` is a comment. Everything else is ignored. */
 export function parseComments(text: string): CommentBook {
-  const book: CommentBook = { mood: {}, sunday: [], news: { built: [], disused: [], restored: [] }, town: { witches: [], prospectors: [] } };
+  const book: CommentBook = { mood: {}, sunday: [], news: { built: [], disused: [], restored: [] }, town: { witches: [], prospectors: [] }, ship: { newcomers: [], arrivals: [] } };
   let current: string[] | null = null;
   for (const raw of text.split(/\r?\n/)) {
     const line = raw.trim();
@@ -53,6 +58,7 @@ export function parseComments(text: string): CommentBook {
       else if (key === 'sunday') current = book.sunday;
       else if ((NEWS as string[]).includes(key)) current = book.news[key as NewsChange];
       else if ((TOWN_TOPICS as string[]).includes(key)) current = book.town[key as TownTopic];
+      else if ((SHIP_TOPICS as string[]).includes(key)) current = book.ship[key as ShipTopic];
       else current = null;
       continue;
     }
@@ -93,12 +99,16 @@ export interface ChatContext {
   count: number;
   /** Who is walking the town that the villagers might talk about. */
   topics?: TownTopic[];
+  /** The ship is away fetching settlers: some comments look forward to them. */
+  newcomers?: boolean;
+  /** Settlers landed today: the first comment of the day welcomes the new faces. */
+  arrivals?: boolean;
 }
 
 export interface Comment {
   text: string;
   /** Why this line was chosen, for tests and debugging. */
-  kind: 'mood' | 'sunday' | NewsChange | TownTopic;
+  kind: 'mood' | 'sunday' | NewsChange | TownTopic | ShipTopic;
 }
 
 /** On Sundays every other comment is about rest (the 1st, 3rd, 5th ...); the others are ordinary. */
@@ -106,6 +116,8 @@ export interface Comment {
 export const NEWS_SHARE = 0.35;
 /** Chance that a comment is about the witches or the prospectors, while they are in town. */
 export const TOPIC_SHARE = 0.25;
+/** Chance that a comment looks forward to the settlers, while the ship is away fetching them. */
+export const NEWCOMER_SHARE = 0.25;
 
 /**
  * Pick what a speaker says. `recent` holds lines said lately, which are avoided while others remain.
@@ -121,10 +133,18 @@ export function pickComment(book: CommentBook, speaker: Speaker, ctx: ChatContex
     return pool.length ? pool[Math.floor(rng() * pool.length)] : null;
   };
 
-  if (ctx.news.length && (ctx.count === 0 || rng() < NEWS_SHARE)) {
+  if (ctx.arrivals && ctx.count === 0) {
+    const line = choose(book.ship.arrivals);
+    if (line) return { text: line, kind: 'arrivals' };
+  }
+  if (ctx.news.length && ((ctx.count === 0 && !ctx.arrivals) || rng() < NEWS_SHARE)) {
     const n = ctx.news[Math.floor(rng() * ctx.news.length)];
     const line = choose(book.news[n.change], n.kind);
     if (line) return { text: line, kind: n.change };
+  }
+  if (ctx.newcomers && rng() < NEWCOMER_SHARE) {
+    const line = choose(book.ship.newcomers);
+    if (line) return { text: line, kind: 'newcomers' };
   }
   if (ctx.topics?.length && rng() < TOPIC_SHARE) {
     const topic = ctx.topics[Math.floor(rng() * ctx.topics.length)];

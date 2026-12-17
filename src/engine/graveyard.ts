@@ -30,6 +30,12 @@ export function graveLayout(n: number, w: number, h: number): GraveLayout {
   return { cols: best.cols, rows: best.rows, cellW, cellH: cellW / STONE_ASPECT };
 }
 
+/** Which of the `n` tombstone pictures the i-th grave gets: random-looking, but the same stone every time. */
+export function stoneFor(i: number, n: number): number {
+  if (n <= 0) return 0;
+  return Math.min(n - 1, Math.floor(((wobble(i, 3) + 1) / 2) * n));
+}
+
 /** A small, steady wobble for the i-th stone (-1..1), so rows don't look ruled. */
 export function wobble(i: number, salt = 0): number {
   const x = Math.sin((i + 1) * 12.9898 + salt * 78.233) * 43758.5453;
