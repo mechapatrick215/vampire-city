@@ -1,6 +1,6 @@
 import { makeRng, type Rng } from './rng';
 import { ROLES, crowdSize, villagerRoles } from './villagers';
-import type { LostVillager, RecapVillager, SpecialKind, Town, Villager } from './types';
+import type { LostVillager, RecapVillager, RoleKind, Town, Villager } from './types';
 
 /**
  * The named villagers. The roster lives in the town and is saved with it, so a villager keeps the same
@@ -166,11 +166,11 @@ export function syncRoster(t: Town, date: string): void {
  * Who has a second trade from an active special building. The share matches the villagers of that type on the town map,
  * and the same people keep it as long as the building stays in use.
  */
-export function rosterRoles(t: Town): Map<number, SpecialKind> {
+export function rosterRoles(t: Town): Map<number, RoleKind> {
   const roster = t.roster ?? [];
-  const counts = new Map<SpecialKind, number>();
+  const counts = new Map<RoleKind, number>();
   for (const k of villagerRoles(t, crowdSize(t.population))) if (k) counts.set(k, (counts.get(k) ?? 0) + 1);
-  const out = new Map<number, SpecialKind>();
+  const out = new Map<number, RoleKind>();
   for (const [kind, count] of counts) {
     const order = roster.filter((v) => !out.has(v.id)).sort((a, b) => rank(a.id, kind) - rank(b.id, kind));
     for (const v of order.slice(0, count)) out.set(v.id, kind);
@@ -178,12 +178,12 @@ export function rosterRoles(t: Town): Map<number, SpecialKind> {
   return out;
 }
 
-function rank(id: number, kind: SpecialKind): number {
+function rank(id: number, kind: RoleKind): number {
   return makeRng(`role:${kind}:${id}`)();
 }
 
 /** "Farmer", or "Farmer and watchman" while the villager also serves a special building. */
-export function tradeLabel(v: Villager, role?: SpecialKind): string {
+export function tradeLabel(v: Villager, role?: RoleKind): string {
   if (!role) return v.job;
   return `${v.job} and ${ROLES[role].name.toLowerCase()}`;
 }

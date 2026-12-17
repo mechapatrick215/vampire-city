@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import commentsText from '../content/villager-comments.md?raw';
 import { FIRST_MS, GAP_MS, parseComments, pickComment, SHOW_MS, SPEAKER_FOR, TYPE_MS } from '../engine/chatter';
-import type { Color, SpecialKind, TownNews } from '../engine/types';
+import type { Color, CrowdKind, TownNews } from '../engine/types';
 
 const BOOK = parseComments(commentsText);
 /** Space kept between the speech box and the edge of the map, in pixels. */
@@ -14,7 +14,7 @@ interface Props {
   /** The villager pictures on the map, by crowd index. */
   speakers: RefObject<(HTMLElement | null)[]>;
   /** Role of each villager in the crowd (null = ordinary villager). */
-  roles: (SpecialKind | null)[];
+  roles: (CrowdKind | null)[];
   color: Color;
   today: string;
   news: TownNews[];
@@ -54,11 +54,12 @@ export default function VillagerChatter({ mapRef, speakers, roles, color, today,
     const next = () => {
       const { roles: crowd, color: c, today: d, news: n } = live.current;
       const els = speakers.current ?? [];
-      const present = crowd.map((_, i) => i).filter((i) => els[i]);
+      // The Coven's witches keep to themselves.
+      const present = crowd.map((_, i) => i).filter((i) => els[i] && crowd[i] !== 'coven');
       if (!present.length) return later(next, GAP_MS);
       const who = present[Math.floor(Math.random() * present.length)];
       const role = crowd[who];
-      const line = pickComment(BOOK, role ? SPEAKER_FOR[role] : 'villager', { color: c, today: d, news: n, count }, Math.random, recent);
+      const line = pickComment(BOOK, role && role !== 'coven' ? SPEAKER_FOR[role] : 'villager', { color: c, today: d, news: n, count }, Math.random, recent);
       if (!line) return;
       count++;
       recent.push(line.text);

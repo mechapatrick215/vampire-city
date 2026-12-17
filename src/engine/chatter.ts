@@ -1,7 +1,7 @@
 import { BUILDING_INFO } from './rules';
 import { addDays, dayOfWeek, DAY_NAMES } from './time';
 import type { Rng } from './rng';
-import type { BuildingKind, Color, GameState, SpecialKind, TownNews } from './types';
+import type { BuildingKind, Color, GameState, RoleKind, TownNews } from './types';
 
 /**
  * Villager comments on the Town screen. The lines themselves live in `src/content/villager-comments.md`;
@@ -11,12 +11,14 @@ import type { BuildingKind, Color, GameState, SpecialKind, TownNews } from './ty
 export type Speaker = 'villager' | 'priest' | 'fighter' | 'watchman' | 'scholar' | 'herbalist';
 export type NewsChange = TownNews['change'];
 
-export const SPEAKER_FOR: Record<SpecialKind, Speaker> = {
+export const SPEAKER_FOR: Record<RoleKind, Speaker> = {
   temple: 'priest',
   trainingyard: 'fighter',
   watchtower: 'watchman',
   library: 'scholar',
   apothecary: 'herbalist',
+  // Prospectors have no lines of their own yet: they talk like any villager.
+  outpost: 'villager',
 };
 
 export const SPEAKERS: Speaker[] = ['villager', 'priest', 'fighter', 'watchman', 'scholar', 'herbalist'];

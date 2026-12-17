@@ -1,30 +1,35 @@
 import { RULES } from './rules';
-import type { SpecialKind, Town } from './types';
+import type { CrowdKind, RoleKind, Town } from './types';
 
-/** The villager type each special building brings to town. Visual only. */
-export const ROLES: Record<SpecialKind, { name: string; plural: string; sheet: string; file: string }> = {
+/** The villager type each special building (and the Prospector's Outpost) brings to town, and the Coven's witches. */
+export const ROLES: Record<CrowdKind, { name: string; plural: string; sheet: string; file: string }> = {
   temple: { name: 'Priest', plural: 'priests', sheet: 'vc_sprite_priests_sheet', file: 'priest' },
   trainingyard: { name: 'Fighter', plural: 'fighters', sheet: 'vc_sprite_fighters_sheet', file: 'fighter' },
   watchtower: { name: 'Watchman', plural: 'watchmen', sheet: 'vc_sprite_watchmen_sheet', file: 'watchman' },
   library: { name: 'Scholar', plural: 'scholars', sheet: 'vc_sprite_scholars_sheet', file: 'scholar' },
   apothecary: { name: 'Herbalist', plural: 'herbalists', sheet: 'vc_sprite_herbalists_sheet', file: 'herbalist' },
+  outpost: { name: 'Prospector', plural: 'prospectors', sheet: 'vc_sprite_prospectors_sheet', file: 'prospector' },
+  coven: { name: 'Witch', plural: 'witches', sheet: 'vc_sprite_witches_sheet', file: 'witch' },
 };
+
+/** Witches walking the town once the Coven stands. They are not villagers: not counted, not on the roster. */
+export const COVEN_WITCHES = 3;
 
 /** How many villagers walk around the town map: about one per 8 people, at least one, at most 24. */
 export function crowdSize(population: number): number {
   return Math.min(24, Math.max(population > 0 ? 1 : 0, Math.round(population / 8)));
 }
 
-const ORDER: SpecialKind[] = ['temple', 'trainingyard', 'watchtower', 'library', 'apothecary'];
+const ORDER: RoleKind[] = ['temple', 'trainingyard', 'watchtower', 'library', 'apothecary', 'outpost'];
 
 /**
  * Which of the `shown` villager sprites wear a role, one entry per sprite (null = ordinary villager).
- * Each active special building takes a share of the crowd (at least one); disused buildings and ruins bring none.
+ * Each active special building (and the Prospector's Outpost) takes a share of the crowd (at least one); disused buildings and ruins bring none.
  * Ordinary villagers always stay at least half of the crowd.
  */
-export function villagerRoles(town: Town, shown: number): (SpecialKind | null)[] {
+export function villagerRoles(town: Town, shown: number): (RoleKind | null)[] {
   const active = ORDER.filter((k) => town.buildings.some((b) => b.kind === k && b.status === 'active'));
-  const out: (SpecialKind | null)[] = Array(shown).fill(null);
+  const out: (RoleKind | null)[] = Array(shown).fill(null);
   if (!active.length || shown < 2) return out;
   let budget = Math.floor(shown / 2);
   const each = Math.max(1, Math.round(shown * RULES.roleShare));
@@ -42,5 +47,12 @@ export function villagerRoles(town: Town, shown: number): (SpecialKind | null)[]
   active.forEach((k, i) => {
     for (let c = 0; c < counts[i]; c++) out[slots[next++]] = k;
   });
+  return out;
+}
+
+/** The whole crowd on the town map: the villagers shown (see villagerRoles), then the Coven's witches, if it stands. */
+export function crowdRoles(town: Town, shown: number): (CrowdKind | null)[] {
+  const out: (CrowdKind | null)[] = villagerRoles(town, shown);
+  if (town.buildings.some((b) => b.kind === 'coven' && b.status !== 'ruin')) for (let i = 0; i < COVEN_WITCHES; i++) out.push('coven');
   return out;
 }
