@@ -4,11 +4,12 @@ import { ICON } from '../art';
 import { villageRecords } from '../engine/game';
 import VillageNamePrompt from './VillageNamePrompt';
 
-/** The village's name above the map, with its records: most villagers, fewest villagers, most vampires. */
+/** The village's name above the map, its morale, and its records: most villagers, fewest villagers, most vampires. */
 export default function VillageChip({ ctx }: { ctx: Ctx }) {
   const [renaming, setRenaming] = useState(false);
   const g = ctx.game;
   const r = villageRecords(g);
+  const morale = g.town.morale ?? 'medium';
   // One entry per figure shown on the right of the chip; add more here.
   const stats: { title: string; icon: string; tall?: boolean; label: string; value: number | string }[] = [
     { title: 'Most villagers', icon: '/art/man_1.webp', tall: true, label: 'max', value: r.maxVillagers },
@@ -17,10 +18,15 @@ export default function VillageChip({ ctx }: { ctx: Ctx }) {
   ];
   return (
     <div className="panel village-chip">
-      <button className="village-name" onClick={() => setRenaming(true)} aria-label="Rename the village">
-        {g.villageName ?? 'Unnamed village'}
-        {g.town.fallCount > 0 && <small> · settlement #{g.town.fallCount + 1}</small>}
-      </button>
+      <div className="village-left">
+        <button className="village-name" onClick={() => setRenaming(true)} aria-label="Rename the village">
+          {g.villageName ?? 'Unnamed village'}
+          {g.town.fallCount > 0 && <small> · settlement #{g.town.fallCount + 1}</small>}
+        </button>
+        <button className="village-morale" onClick={() => ctx.showRule('morale')} aria-label={`Morale: ${morale}`}>
+          Morale <b className={`morale-word ${morale}`}>{morale}</b>
+        </button>
+      </div>
       <button className="village-records" onClick={() => ctx.showRule('records')} aria-label="Village records">
         {stats.map((x) => (
           <span key={x.title} title={x.title}>

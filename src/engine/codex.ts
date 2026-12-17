@@ -81,6 +81,10 @@ export const RULE_TEXT: Record<RuleKey, { title: string; body: string }> = {
     title: 'Recruiting settlers',
     body: 'Once Mayor Voss has taken office, the build menu offers a recruiting voyage: 100 gold for 10 settlers (200 gold once the Witch’s Coven stands, since settlers are wary of witches). Captain Hargrave sails the next day and comes back 7 days after you pay. Only one voyage at a time, and only if the dwellings have room for 10 more when you pay. If the town is fuller when the ship returns, the settlers who don\'t fit stay aboard. While the ship is away, the mayor gives the morning report and posts the captain\'s quests.',
   },
+  morale: {
+    title: 'Morale',
+    body: 'Morale is set by the moons of the last 7 nights: 4 or more green makes it high, 4 or more amber medium, 4 or more red low. With no colour at 4, it stays as it was. On a night with low morale there is a 25% chance that 1 to 5 villagers give up and leave town. They are not dead, so the Town Hall does not record them. On a morning with high morale there is a 25% chance that 1 to 5 newcomers arrive, if the dwellings have room.',
+  },
   'no-record': { title: 'No sleep record', body: 'A night WHOOP did not record is a non-event. Nothing happens, and streaks are neither broken nor extended.' },
 };
 
@@ -112,7 +116,7 @@ export const CODEX: CodexPage[] = [
     kind: 'mechanics',
     hint: 'Build the Library.',
     body: [
-      'Each WHOOP main sleep resolves one night, in this order: the night colour, the Temple roll, warnings or new vampires, losses, then growth and vampire removal, then the fall check, then disuse.',
+      'Each WHOOP main sleep resolves one night, in this order: the night colour and morale, the Temple roll, warnings or new vampires, losses, villagers leaving on low morale, then growth and vampire removal, newcomers on high morale, then the fall check, then disuse.',
       'Losses use the vampires who were in town at dusk, so a new vampire starts biting on the next bad night, not the one it arrived.',
       'Every roll is seeded by the date, so replaying a night always gives the same result.',
     ],
