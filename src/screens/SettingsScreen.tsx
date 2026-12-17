@@ -7,6 +7,7 @@ import { bmi, colorFor, KG_TO_LB } from '../engine/rules';
 import { prettyDate } from '../engine/time';
 import type { GameState } from '../engine/types';
 import { getSessionKey, setSessionKey } from '../storage';
+import VillageNamePrompt from '../components/VillageNamePrompt';
 
 export default function SettingsScreen({ ctx }: { ctx: Ctx }) {
   const [perf, setPerf] = useState(90);
@@ -17,6 +18,7 @@ export default function SettingsScreen({ ctx }: { ctx: Ctx }) {
   const [pasted, setPasted] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
   const [replay, setReplay] = useState<string | null>(null);
+  const [renaming, setRenaming] = useState(false);
   const g = ctx.game;
   const lastNight = [...g.nights].reverse().find((n) => n.townBefore);
 
@@ -44,6 +46,21 @@ export default function SettingsScreen({ ctx }: { ctx: Ctx }) {
   return (
     <div className="stack">
       <h1 className="title">Settings</h1>
+
+      {g.villageName && (
+        <section className="panel">
+          <h2 className="subtitle">Village</h2>
+          <div className="row village-setting">
+            <p>
+              Your village is called <b>{g.villageName}</b>.
+            </p>
+            <button className="btn ghost" onClick={() => setRenaming(true)}>
+              Rename
+            </button>
+          </div>
+          {renaming && <VillageNamePrompt ctx={ctx} onDone={() => setRenaming(false)} />}
+        </section>
+      )}
 
       <section className="panel">
         <h2 className="subtitle">WHOOP</h2>
