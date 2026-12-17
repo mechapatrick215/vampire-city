@@ -1,11 +1,11 @@
-import type { BuildingKind, BuildKind, Color, QuestType, SpecialKind } from './types';
+import type { BuildingKind, BuildKind, Color, LastingKind, QuestType, SpecialKind } from './types';
 
 /** All the numbers from the design doc in one place, so they are easy to tune later. */
 export const RULES = {
   startPopulation: 100,
   perDwellingCap: 50,
   /** Gold to build each kind of building. */
-  buildCosts: { library: 50, watchtower: 75, dwelling: 100, trainingyard: 125, apothecary: 125, temple: 150, mine: 250 } as Record<BuildKind, number>,
+  buildCosts: { library: 50, watchtower: 75, dwelling: 100, trainingyard: 125, apothecary: 125, temple: 150, mine: 250, coven: 150, outpost: 100 } as Record<BuildKind, number>,
   /** Villagers needed per special building: the Nth special needs N times this. Restoring is never gated. */
   popPerSpecial: 30,
   /** Villagers needed before the Mine can be raised. */
@@ -27,6 +27,21 @@ export const RULES = {
   recruitCost: 100,
   recruitCount: 10,
   recruitDays: 7,
+  /** Recruiting costs this much once the Coven stands: settlers are wary of witches. */
+  recruitCostWithCoven: 200,
+  /** The witch comes the first time the town drops below this many villagers. */
+  covenBelow: 80,
+  /** Otho announces the azurite in the hills the first time the town reaches this many villagers. */
+  prospectAt: 120,
+  /** Hiring witches: price in gold or azurite, days away, success chance for each, and the critical hit. */
+  witchGold: 100,
+  witchAzurite: 1,
+  witchDays: 2,
+  witchChanceGold: 0.5,
+  witchChanceAzurite: 0.75,
+  witchCritChance: 0.1,
+  /** Chance each day that the prospectors come back with 1 azurite. */
+  prospectChance: 0.1,
   greenGrowth: 2,
   greenThreshold: 85,
   amberThreshold: 70,
@@ -62,6 +77,10 @@ export function goldFor(minutes: number): number {
   return Math.floor(minutes / RULES.minutesPerGold);
 }
 
+/** Buildings that never fall into disuse or ruin and don't count toward the 30-villagers-per-special rule. */
+export const LASTING: LastingKind[] = ['mine', 'coven', 'outpost'];
+export const isLasting = (k: string): k is LastingKind => (LASTING as string[]).includes(k);
+
 export const SPECIALS: SpecialKind[] = ['watchtower', 'temple', 'apothecary', 'trainingyard', 'library'];
 
 export const BUILDING_INFO: Record<BuildingKind, { name: string; effect: string }> = {
@@ -71,6 +90,14 @@ export const BUILDING_INFO: Record<BuildingKind, { name: string; effect: string 
   trainingyard: { name: 'Barracks', effect: '+20% gold on weekly quest rewards. Offers hard-training quests.' },
   library: { name: 'Library', effect: 'Unlocks codex pages on mechanics and lore. Offers reading quests.' },
   mine: { name: 'Mine', effect: 'The old azurite mine. Never falls into disuse and survives a fall. Otho offers mine quests that pay azurite.' },
+  coven: {
+    name: 'Witch’s Coven',
+    effect: 'Hire witches to hunt vampires, for gold or azurite. Settlers are wary of witches: recruiting costs 200 gold. Never falls into disuse and survives a fall.',
+  },
+  outpost: {
+    name: 'Prospector’s Outpost',
+    effect: 'Prospectors search the hills: each day a 10% chance they bring back 1 azurite. Never falls into disuse and survives a fall.',
+  },
   dwelling: { name: 'Dwelling', effect: 'Room for 50 more villagers. You can build one more than your villagers need.' },
   dock: { name: 'Dock', effect: 'Where the settlers landed.' },
   townhall: { name: 'Town Hall', effect: 'The heart of the settlement.' },

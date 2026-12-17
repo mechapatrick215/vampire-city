@@ -40,6 +40,18 @@ export function roleSprite(kind: SpecialKind, i: number): { src: string; standIn
   return { src: villagerSprite(i), standIn: true };
 }
 
+const hasArt = (file: string) => manifest.files.includes(file);
+
+/** Until their pictures are drawn, the Coven borrows the Apothecary and the Prospector's Outpost a dwelling. */
+const STAND_IN: Partial<Record<Building['kind'], string>> = { coven: 'vc_bldg_apothecary_disused', outpost: 'vc_bldg_dwelling_c_disused' };
+
+/** The picture of a building in use, or its stand-in. */
+export function activeArt(kind: Building['kind']): string {
+  if (kind === 'dwelling') return art('vc_bldg_dwelling_a');
+  const file = `vc_bldg_${kind}_active`;
+  return art(hasArt(file) || !STAND_IN[kind] ? file : STAND_IN[kind]!);
+}
+
 /** `shipAway`: the captain's ship is off fetching settlers, so the dock stands empty. */
 export function buildingArt(b: Building, town: Town, shipAway = false): string {
   const v = b.variant || 'a';
@@ -53,6 +65,10 @@ export function buildingArt(b: Building, town: Town, shipAway = false): string {
     case 'dwelling':
       if (b.status === 'ruin') return art(`vc_ruin_dwelling_${v}`);
       return art(b.status === 'disused' ? `vc_bldg_dwelling_${v}_disused` : `vc_bldg_dwelling_${v}`);
+    case 'mine':
+    case 'coven':
+    case 'outpost':
+      return activeArt(b.kind);
     default:
       if (b.status === 'ruin') return art(`vc_ruin_${b.kind}_base`);
       return art(`vc_bldg_${b.kind}_${b.status === 'disused' ? 'disused' : 'active'}`);
@@ -68,5 +84,5 @@ export function giverPortrait(id: GiverId): { src: string; standIn: boolean } {
   const file = `vc_npc_${g.portrait}_portrait`;
   if (manifest.files.includes(file)) return { src: art(file), standIn: false };
   if (g.building) return { src: roleSprite(g.building, 0).src, standIn: true };
-  return { src: WOMEN[9 % WOMEN.length], standIn: true };
+  return { src: WOMEN[(id === 'witch' ? 4 : 9) % WOMEN.length], standIn: true };
 }

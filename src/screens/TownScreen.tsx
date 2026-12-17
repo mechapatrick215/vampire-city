@@ -3,6 +3,7 @@ import type { Ctx } from '../App';
 import { art, buildingArt, roleSprite, villagerSprite } from '../art';
 import GiverIntro from '../components/GiverIntro';
 import StatBar from '../components/StatBar';
+import VillageChip from '../components/VillageChip';
 import VillagerChatter from '../components/VillagerChatter';
 import { newsFor } from '../engine/chatter';
 import { daysUntilSettlers, shipAway } from '../engine/game';
@@ -41,7 +42,7 @@ const SLOTS: { x: number; y: number; w: number }[] = [
 ];
 
 /** Tall or narrow pictures are drawn a little smaller so they don't tower over the town. */
-const KIND_SCALE: Partial<Record<Building['kind'], number>> = { watchtower: 0.6, library: 0.75, temple: 0.95, apothecary: 0.9, trainingyard: 1.1, mine: 1.05 };
+const KIND_SCALE: Partial<Record<Building['kind'], number>> = { watchtower: 0.6, library: 0.75, temple: 0.95, apothecary: 0.9, trainingyard: 1.1, mine: 1.05, coven: 0.9, outpost: 0.8 };
 
 function slotPos(slot: number) {
   if (slot < SLOTS.length) return SLOTS[slot];
@@ -133,11 +134,8 @@ export default function TownScreen({ ctx }: { ctx: Ctx }) {
           </button>
         </div>
       )}
-      {!picked && (
-        <p className="panel pick-hint muted small">
-          {t.fallCount > 0 ? `Settlement #${t.fallCount + 1}. ` : ''}Tap a building to see what it does.
-        </p>
-      )}
+      {!picked && <p className="panel pick-hint muted small">Tap a building to see what it does.</p>}
+      <VillageChip ctx={ctx} />
       <div ref={mapRef} className={`map ${night ? 'night' : ''}`} style={{ backgroundImage: `url(${art('vc_map_town_day')})` }}>
         {sorted.map((b) => {
           const p = slotPos(b.slot);

@@ -39,7 +39,7 @@ export const RULE_TEXT: Record<RuleKey, { title: string; body: string }> = {
   },
   fall: {
     title: 'The fall',
-    body: 'When the population reaches 0 the town falls. New settlers start again with 100 villagers and no gold or azurite, and every extra building stays behind as a ruin you can restore for 40 gold. The Mine is the exception: it stays standing and in use.',
+    body: 'When the population reaches 0 the town falls. New settlers start again with 100 villagers and no gold or azurite, and every extra building stays behind as a ruin you can restore for 40 gold. The Mine, the Witch’s Coven and the Prospector’s Outpost are the exceptions: they stay standing and in use.',
   },
   watchtower: { title: 'Watchtower', body: '25% chance to halve vampire losses on an amber or red night.' },
   temple: { title: 'Temple', body: '50% chance a red night counts as amber for vampire effects (no warning, no new vampire). Villagers can still be lost.' },
@@ -50,11 +50,27 @@ export const RULE_TEXT: Record<RuleKey, { title: string; body: string }> = {
   },
   mine: {
     title: 'The Mine',
-    body: 'Otho arrives the morning after all five special buildings are in use at once, and the Mine (250 gold) appears in the build menu. Once built, it never falls into disuse and survives a fall. Each week one of the three offers is a mine quest: two building quests at once, at the mine level (1 to 3). Finish both parts for azurite equal to the level. Half done pays nothing, and mine quests pay no gold.',
+    body: 'The morning after all five special buildings are in use at once, Otho finds the old mine and it appears in the build menu (250 gold). Once built, it never falls into disuse and survives a fall. Each week one of the three offers is a mine quest: two building quests at once, at the mine level (1 to 3). Finish both parts for azurite equal to the level. Half done pays nothing, and mine quests pay no gold.',
   },
   azurite: {
     title: 'Azurite',
-    body: 'Blue stone from the old mine, earned only from mine quests (1, 2 or 3 per quest). Nothing spends it yet: it is a measure of how far the town has come. A fall loses it all.',
+    body: 'Rare blue stone. Mine quests pay 1, 2 or 3, and the Prospector’s Outpost has a 10% chance each day of bringing back 1. The witches of the Coven take 1 azurite as their fee, and hunt better for it (75% instead of 50%). A fall loses it all.',
+  },
+  coven: {
+    title: 'The Witch’s Coven',
+    body: 'The first time the town drops below 80 villagers, a witch comes to town and the Coven (150 gold) appears in the build menu. Once built it never falls into disuse, survives a fall, and does not count toward the 30 villagers needed per special building. Settlers are wary of witches: while the Coven stands, recruiting costs 200 gold instead of 100.',
+  },
+  witches: {
+    title: 'Hiring witches',
+    body: 'With the Coven built and vampires in town, hire the witches for 100 gold or 1 azurite. They come back two mornings later. Paid in gold they have a 50% chance to destroy a vampire; paid in azurite, 75%. One hunt in ten that succeeds is a critical that destroys 2 or 3. Only one hunt at a time.',
+  },
+  outpost: {
+    title: 'The Prospector’s Outpost',
+    body: 'The first time the town reaches 120 villagers, Otho brings news of azurite in the hills and the Prospector’s Outpost (100 gold) appears in the build menu. Once built, each day has a 10% chance that the prospectors bring back 1 azurite, counted when you next open the app. It never falls into disuse, survives a fall, and does not count toward the 30 villagers needed per special building.',
+  },
+  records: {
+    title: 'Village records',
+    body: 'The most villagers the town has ever had, the fewest, and the most vampires at once. Records last through a fall. The fewest does not count the fall itself, since new settlers land at once.',
   },
   trainingyard: { title: 'Barracks', body: '+20% gold on weekly quest rewards. The Captain of the Guard offers hard-training quests.' },
   quests: {
@@ -63,7 +79,7 @@ export const RULE_TEXT: Record<RuleKey, { title: string; body: string }> = {
   },
   recruit: {
     title: 'Recruiting settlers',
-    body: 'Once Mayor Voss has taken office, the build menu offers a recruiting voyage: 100 gold for 10 settlers. Captain Hargrave sails the next day and comes back 7 days after you pay. Only one voyage at a time, and only if the dwellings have room for 10 more when you pay. If the town is fuller when the ship returns, the settlers who don\'t fit stay aboard. While the ship is away, the mayor gives the morning report and posts the captain\'s quests.',
+    body: 'Once Mayor Voss has taken office, the build menu offers a recruiting voyage: 100 gold for 10 settlers (200 gold once the Witch’s Coven stands, since settlers are wary of witches). Captain Hargrave sails the next day and comes back 7 days after you pay. Only one voyage at a time, and only if the dwellings have room for 10 more when you pay. If the town is fuller when the ship returns, the settlers who don\'t fit stay aboard. While the ship is away, the mayor gives the morning report and posts the captain\'s quests.',
   },
   'no-record': { title: 'No sleep record', body: 'A night WHOOP did not record is a non-event. Nothing happens, and streaks are neither broken nor extended.' },
 };
@@ -172,6 +188,16 @@ export const CODEX: CodexPage[] = [
     body: ['Two hundred souls. The captain stopped calling it a settlement and started calling it a city.'],
   },
   {
+    id: 'lore-azurite',
+    title: 'The Blue Stone',
+    kind: 'lore',
+    hint: 'Find your first azurite.',
+    body: [
+      'Azurite is the rarest stone on this coast, a blue so deep it looks wet even when dry. The people of the ruins dug it from the hills and traded it for grain, iron and, the old ledgers hint, protection.',
+      'Otho will tell you it is worth more than gold, and the witches agree: they take it as a fee and hunt better for it. Mine quests pay it, the prospectors sometimes find it, and a fall loses every stone.',
+    ],
+  },
+  {
     id: 'lore-quest',
     title: 'The Captain’s Purse',
     kind: 'lore',
@@ -246,13 +272,24 @@ export const CODEX: CodexPage[] = [
     ],
   },
   {
+    id: 'folk-witch',
+    title: 'Mother Agnes Rook',
+    kind: 'townsfolk',
+    giver: 'witch',
+    hint: 'Build the Witch’s Coven.',
+    body: [
+      'Agnes Rook came out of the forest the week the town was at its lowest, with three younger women behind her and a crow on her shoulder. She knows the vampires’ habits better than anyone should, and will not say how she learned them. The settlers cross the road when she passes, then knock on her door after dark.',
+      'Her witches hunt for a fee: 100 gold for an even chance, or 1 azurite for three chances in four. They come back two mornings later, and one good hunt in ten finds a whole nest. But new settlers are wary of a town with a coven, and recruiting costs twice as much while it stands.',
+    ],
+  },
+  {
     id: 'folk-otho',
     title: 'Otho the Miner',
     kind: 'townsfolk',
     giver: 'otho',
-    hint: 'Build the Mine.',
+    hint: 'Build the Prospector’s Outpost or the Mine.',
     body: [
-      'Otho has followed rumours of azurite across three deserts and two seas. His stone eye came from the first mine he ever worked, and he says it sees blue in the dark. He hums while he digs, and the tunnels seem to hum back.',
+      'Otho deals in precious metals, and has followed rumours of azurite across three deserts and two seas. His stone eye came from the first mine he ever worked, and he says it sees blue in the dark. He hums while he digs, and the tunnels seem to hum back.',
       'His quests join two habits in one week. Doing two good things side by side, such as reading after a hard workout, teaches habits to lean on each other, so each one becomes easier to keep. Small routines kept up for months add up: better sleep, steadier energy and a body and mind that carry you further.',
     ],
   },
