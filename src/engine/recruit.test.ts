@@ -26,7 +26,8 @@ const NEXT_TUE = '2026-12-08';
 /** A town where the mayor took office on Monday 30 Nov. */
 function withMayor(gold = 500, population = 120): GameState {
   const g = newGame(new Date('2026-11-21T12:00:00Z'), '2026-11-21');
-  return { ...g, town: { ...g.town, gold, population }, board: { ...g.board, mayorFrom: '2026-11-30' } };
+  // Otho's azurite news (at 120 villagers) came long ago, so his pop-up doesn't get in the way.
+  return { ...g, town: { ...g.town, gold, population }, board: { ...g.board, mayorFrom: '2026-11-30' }, prospectFrom: '2026-11-01' };
 }
 
 describe('recruiting settlers', () => {
@@ -135,7 +136,7 @@ describe('the mayor’s pop-up', () => {
 describe('townsfolk codex pages', () => {
   it('has one page for each questgiver but the captain', () => {
     const folk = CODEX.filter((p) => p.kind === 'townsfolk').map((p) => p.giver);
-    expect(folk.sort()).toEqual(['guard', 'herbalist', 'mayor', 'otho', 'priest', 'scholar', 'watch']);
+    expect(folk.sort()).toEqual(['guard', 'herbalist', 'mayor', 'otho', 'priest', 'scholar', 'watch', 'witch']);
   });
 
   it('unlocks a giver’s page when their building is built, and keeps it if it falls into disuse', () => {

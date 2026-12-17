@@ -19,9 +19,11 @@ import {
 } from './quests';
 import { BUILDING_INFO, BUILDING_QUEST, bmi, goldFor, MINE_PARTS, QUESTS, RULES, SPECIALS } from './rules';
 import { addDays, dayOfWeek, localDate, questWeekFor } from './time';
-import { build, hasActive, newTown, populationCap, restore } from './town';
+import { build, hasActive, hasBuilt, newTown, populationCap, restore } from './town';
+import { chance, makeRng } from './rng';
+import { PROSPECT_INTRO, PROSPECT_INTRO_AGAIN } from './intros';
 import { addVillagers, syncRoster } from './roster';
-import type { BodyRecord, BuildKind, GameState, GiverId, GiverIntro, NightLog, QuestOffer, QuestType, Recap, RecapEvent, SleepRecord, SpecialKind, WorkoutRecord } from './types';
+import type { BodyRecord, BuildKind, GameState, VillageRecords, WitchHunt, GiverId, GiverIntro, NightLog, QuestOffer, QuestType, Recap, RecapEvent, SleepRecord, SpecialKind, WorkoutRecord } from './types';
 
 const KEEP_SNAPSHOTS = 10;
 const KEEP_RECAPS = 120;
@@ -41,7 +43,9 @@ function unlockFolk(state: GameState, today: string): string[] {
   const kinds = new Set(state.town.buildings.map((b) => b.kind));
   const pages: string[] = [];
   for (const k of SPECIALS) if (kinds.has(k)) pages.push(`folk-${giverForBuilding(k)}`);
-  if (kinds.has('mine')) pages.push('folk-otho');
+  if (kinds.has('mine') || kinds.has('outpost')) pages.push('folk-otho');
+  if (kinds.has('coven')) pages.push('folk-witch');
+  if ((state.town.azurite ?? 0) > 0 || kinds.has('mine') || kinds.has('outpost')) pages.push('lore-azurite');
   if (mayorHere(state, today)) pages.push('folk-mayor');
   const added = pages.filter((p) => !state.codex.includes(p));
   state.codex.push(...added);
@@ -108,6 +112,54 @@ function ensureRoster(state: GameState, today: string): void {
     syncRoster(t, landed);
   } else if (t.roster.length !== t.population) {
     syncRoster(t, today);
+  }
+}
+
+/** Older saves get their records from the mornings they still remember. */
+function ensureRecords(state: GameState): VillageRecords {
+  return (state.records ??= recordsFromHistory(state));
+}
+
+function recordsFromHistory(state: GameState): VillageRecords {
+  {
+    const t = state.town;
+    const r: VillageRecords = { maxVillagers: t.population, minVillagers: t.population, maxVampires: t.vampires };
+    for (const x of state.recaps) {
+      r.maxVillagers = Math.max(r.maxVillagers, x.popBefore, x.popAfter);
+      r.minVillagers = Math.min(r.minVillagers, x.popBefore, ...(x.popAfter > 0 ? [x.popAfter] : []));
+      r.maxVampires = Math.max(r.maxVampires, x.vampBefore, x.vampAfter);
+    }
+    return r;
+  }
+}
+
+/** Note the town's numbers in the records. `low`: the fewest villagers this night left (before a fall, if any). */
+function noteRecords(state: GameState, low = state.town.population): void {
+  const r = ensureRecords(state);
+  const t = state.town;
+  r.maxVillagers = Math.max(r.maxVillagers, t.population);
+  if (low > 0) r.minVillagers = Math.min(r.minVillagers, low);
+  r.minVillagers = Math.min(r.minVillagers, t.population);
+  r.maxVampires = Math.max(r.maxVampires, t.vampires);
+}
+
+/**
+ * The witch comes the first time the town drops below 80 villagers; Otho tells of the azurite in the hills the first
+ * time it reaches 120. Each shows a pop-up on `day` and puts its building in the build menu from then on.
+ */
+function checkNewcomers(state: GameState, day: string, low = state.town.population): void {
+  const pop = state.town.population;
+  if (!state.covenFrom && low < RULES.covenBelow) {
+    state.covenFrom = day;
+    queueIntro(state, 'witch', day);
+    state.pending.events.push({ text: 'A witch came to town at dusk. The Witch’s Coven can now be built.', rule: 'coven', tone: 'info' });
+  }
+  if (!state.prospectFrom && pop >= RULES.prospectAt) {
+    state.prospectFrom = day;
+    const met = Boolean(state.othoFrom);
+    const text = met ? PROSPECT_INTRO_AGAIN : PROSPECT_INTRO;
+    ensureIntros(state).push({ giver: 'otho', showOn: day, seen: false, heading: text.heading, lines: [...text.lines] });
+    state.pending.events.push({ text: 'Otho came with news of azurite in the hills. The Prospector’s Outpost can now be built.', rule: 'outpost', tone: 'info' });
   }
 }
 
@@ -206,6 +258,9 @@ function nightToRecap(state: GameState, sleep: SleepRecord, today: string, seedK
     if (!result.fell && was?.status === 'active' && b.status === 'disused') addNews(state, b.kind, 'disused', date);
   }
   state.town = result.town;
+  const low = result.fell ? 0 : state.town.population;
+  noteRecords(state, low);
+  checkNewcomers(state, date, low);
 
   const events: RecapEvent[] = [];
   if (state.pending.minutes > 0) {
@@ -265,6 +320,10 @@ function migrateWeek(state: GameState): void {
 function rollWeek(state: GameState, today: string): void {
   if (!state.board.unlocked) state.board.unlocked = {};
   migrateWeek(state);
+  noteRecords(state);
+  checkNewcomers(state, today);
+  checkWitches(state, today);
+  checkProspectors(state, today);
   checkOtho(state, today);
   checkMayor(state, today);
   checkRecruit(state, today);
@@ -380,7 +439,8 @@ function ensureIntros(state: GameState): NonNullable<GameState['intros']> {
 
 function queueIntro(state: GameState, giver: GiverId, showOn: string): void {
   const intros = ensureIntros(state);
-  if (!intros.some((i) => i.giver === giver)) intros.push({ giver, showOn, seen: false });
+  // Pop-ups with their own words (the captain's return, Otho's azurite news) don't stand in for the giver's introduction.
+  if (!intros.some((i) => i.giver === giver && !i.lines)) intros.push({ giver, showOn, seen: false });
 }
 
 /** The questgiver pop-up to show today, if any. */
@@ -430,12 +490,18 @@ export function daysUntilSettlers(state: GameState, today: string): number {
   return Math.max(0, Math.round((Date.parse(state.recruit.arrivesOn) - Date.parse(today)) / 86400_000));
 }
 
+/** What a recruiting voyage costs: more once the Coven stands, because settlers are wary of witches. */
+export function recruitCost(state: Pick<GameState, 'town'>): number {
+  return hasBuilt(state.town, 'coven') ? RULES.recruitCostWithCoven : RULES.recruitCost;
+}
+
 export function canRecruit(state: GameState, today: string): { ok: boolean; reason?: string; noGold?: boolean } {
   if (!mayorHere(state, today)) return { ok: false, reason: 'The mayor has not taken office yet.' };
   if (state.recruit) return { ok: false, reason: 'The ship is already away fetching settlers.' };
   const room = populationCap(state.town) - state.town.population;
   if (room < RULES.recruitCount) return { ok: false, reason: `No room for ${RULES.recruitCount} more. Build a dwelling first.` };
-  if (state.town.gold < RULES.recruitCost) return { ok: false, reason: `Needs ${RULES.recruitCost} gold.`, noGold: true };
+  const cost = recruitCost(state);
+  if (state.town.gold < cost) return { ok: false, reason: `Needs ${cost} gold.`, noGold: true };
   return { ok: true };
 }
 
@@ -444,7 +510,7 @@ export function doRecruit(prev: GameState, today: string): GameState {
   const check = canRecruit(prev, today);
   if (!check.ok) throw new Error(check.reason);
   const state = clone(prev);
-  state.town.gold -= RULES.recruitCost;
+  state.town.gold -= recruitCost(state);
   state.recruit = { paidOn: today, arrivesOn: addDays(today, RULES.recruitDays), count: RULES.recruitCount };
   return state;
 }
@@ -456,6 +522,8 @@ function checkRecruit(state: GameState, today: string): void {
   const joined = Math.max(0, Math.min(r.count, populationCap(state.town) - state.town.population));
   state.town.population += joined;
   if (state.town.roster) addVillagers(state.town, joined, today);
+  noteRecords(state);
+  checkNewcomers(state, today);
   state.recruit = null;
   state.pending.events.push(
     joined > 0
@@ -488,8 +556,126 @@ export function othoHere(state: GameState, today: string): boolean {
   return Boolean(state.othoFrom && today >= state.othoFrom);
 }
 
+// ---------- the Witch's Coven and the Prospector's Outpost ----------
+
+/** Can the Coven be built (the witch has come)? */
+export function covenOpen(state: GameState, today: string): boolean {
+  return Boolean(state.covenFrom && today >= state.covenFrom);
+}
+
+/** Can the Prospector's Outpost be built (Otho has told of the azurite in the hills)? */
+export function outpostOpen(state: GameState, today: string): boolean {
+  return Boolean(state.prospectFrom && today >= state.prospectFrom);
+}
+
+export type WitchPay = WitchHunt['paidWith'];
+
+export function canHireWitches(state: GameState, pay: WitchPay): { ok: boolean; reason?: string; short?: boolean } {
+  const t = state.town;
+  if (!hasBuilt(t, 'coven')) return { ok: false, reason: 'Build the Witch’s Coven first.' };
+  if (state.witches) return { ok: false, reason: 'The witches are already out hunting.' };
+  if (!t.vampiresRevealed || t.vampires <= 0) return { ok: false, reason: 'There are no vampires to hunt.' };
+  if (pay === 'gold' && t.gold < RULES.witchGold) return { ok: false, reason: `Needs ${RULES.witchGold} gold.`, short: true };
+  if (pay === 'azurite' && (t.azurite ?? 0) < RULES.witchAzurite) return { ok: false, reason: `Needs ${RULES.witchAzurite} azurite.`, short: true };
+  return { ok: true };
+}
+
+/** Send the witches hunting. They come back with the result two mornings later. */
+export function doHireWitches(prev: GameState, pay: WitchPay, today: string): GameState {
+  const check = canHireWitches(prev, pay);
+  if (!check.ok) throw new Error(check.reason);
+  const state = clone(prev);
+  if (pay === 'gold') state.town.gold -= RULES.witchGold;
+  else state.town.azurite = (state.town.azurite ?? 0) - RULES.witchAzurite;
+  state.witches = { paidOn: today, returnsOn: addDays(today, RULES.witchDays), paidWith: pay };
+  return state;
+}
+
+/** Days until the witches come back (0 once they have). */
+export function daysUntilWitches(state: GameState, today: string): number {
+  if (!state.witches) return 0;
+  return Math.max(0, Math.round((Date.parse(state.witches.returnsOn) - Date.parse(today)) / 86400_000));
+}
+
+/**
+ * How a hunt turns out. 50% (gold) or 75% (azurite) to kill a vampire; a success has a 10% chance to be a critical
+ * that kills 2 or 3. Seeded by the day they were hired, so it is fixed once they set out.
+ */
+export function witchOutcome(hunt: WitchHunt): number {
+  const rng = makeRng(`witches:${hunt.paidOn}:${hunt.paidWith}`);
+  if (!chance(rng, hunt.paidWith === 'azurite' ? RULES.witchChanceAzurite : RULES.witchChanceGold)) return 0;
+  if (!chance(rng, RULES.witchCritChance)) return 1;
+  return chance(rng, 0.5) ? 2 : 3;
+}
+
+/** The witches come back: kill what they found and tell the town. */
+function checkWitches(state: GameState, today: string): void {
+  const hunt = state.witches;
+  if (!hunt || today < hunt.returnsOn) return;
+  state.witches = null;
+  const t = state.town;
+  const found = witchOutcome(hunt);
+  const killed = Math.min(found, t.vampires);
+  t.vampires -= killed;
+  let lines: string[];
+  if (found === 0) {
+    state.pending.events.push({ text: 'The witches came back empty-handed: the vampire slipped away.', rule: 'witches', tone: 'warn' });
+    lines = ['We tracked one to the forest edge, but it slipped away before dawn. The fee is spent; such is the way of the craft.', 'Send us again whenever you wish.'];
+  } else if (killed === 0) {
+    state.pending.events.push({ text: 'The witches came back: there were no vampires left to hunt.', rule: 'witches', tone: 'info' });
+    lines = ['We searched every cellar and every hollow tree, and found no vampires left in town. Keep sleeping well and it will stay that way.'];
+  } else {
+    state.pending.events.push({
+      text: `The witches came back: ${killed} vampire${killed === 1 ? '' : 's'} destroyed${found > 1 ? ' (a critical hunt)' : ''}.`,
+      rule: 'witches',
+      tone: 'good',
+    });
+    lines =
+      found > 1
+        ? [`We found a nest under the old ruins. ${killed === 1 ? 'One vampire' : `${killed} vampires`} will trouble your town no more.`, 'A good night’s work, if I say so myself.']
+        : ['We found one asleep in a cellar by the forest edge. It will not wake again.', 'Send us again whenever you wish.'];
+  }
+  if (t.vampires === 0 && killed > 0) lines.push('Your town is free of them, for now.');
+  noteRecords(state);
+  ensureIntros(state).push({ giver: 'witch', showOn: today, seen: false, heading: 'The witches are back', lines });
+}
+
+/** Each day since they last went out, the prospectors have a 10% chance of bringing back 1 azurite. */
+function checkProspectors(state: GameState, today: string): void {
+  if (!hasBuilt(state.town, 'outpost')) return;
+  let day = state.prospectedThrough ?? addDays(today, -1);
+  // Don't roll years of missed days at once.
+  if (day < addDays(today, -60)) day = addDays(today, -60);
+  let found = 0;
+  while (day < today) {
+    day = addDays(day, 1);
+    if (chance(makeRng(`prospect:${day}`), RULES.prospectChance)) found++;
+  }
+  state.prospectedThrough = today;
+  if (found > 0) {
+    state.town.azurite = (state.town.azurite ?? 0) + found;
+    state.pending.events.push({ text: `The prospectors came back from the hills with ${found} azurite.`, rule: 'outpost', tone: 'good' });
+  }
+}
+
+/** Name the village. */
+export function doNameVillage(prev: GameState, name: string): GameState {
+  const clean = name.trim().replace(/\s+/g, ' ').slice(0, 30);
+  if (!clean) throw new Error('Give the village a name.');
+  const state = clone(prev);
+  state.villageName = clean;
+  return state;
+}
+
+/** The village's records, worked out from the save if it predates them. */
+export function villageRecords(state: GameState): VillageRecords {
+  return state.records ?? recordsFromHistory(state);
+}
+
 export function doBuild(prev: GameState, kind: BuildKind, today?: string): GameState {
   if (kind === 'mine' && !(today && othoHere(prev, today))) throw new Error('Nobody knows where the old mine is yet.');
+  if (kind === 'coven' && !(today && covenOpen(prev, today))) throw new Error('No witch has come to town yet.');
+  if (kind === 'outpost' && !(today && outpostOpen(prev, today))) throw new Error('Nobody has heard of azurite in the hills yet.');
   const state = clone(prev);
   ensureIntros(state);
   state.town = build(state.town, kind, `b${state.nextId++}`);
@@ -499,6 +685,8 @@ export function doBuild(prev: GameState, kind: BuildKind, today?: string): GameS
     checkOtho(state, today);
   }
   if (kind === 'library') unlock(state, 'library');
+  // The prospectors set out tomorrow.
+  if (kind === 'outpost' && today) state.prospectedThrough = today;
   if (today) unlockFolk(state, today);
   return state;
 }

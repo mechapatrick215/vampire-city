@@ -9,7 +9,8 @@ export const GIVERS: Record<GiverId, { name: string; title: string; portrait: st
   herbalist: { name: 'Wren Thistlewood', title: 'The herbalist', portrait: 'herbalist', building: 'apothecary' },
   priest: { name: 'Father Anselm', title: 'Priest of the Temple', portrait: 'priest', building: 'temple' },
   guard: { name: 'Captain Bram Ostrander', title: 'Captain of the Guard', portrait: 'guard', building: 'trainingyard' },
-  otho: { name: 'Otho', title: 'The miner', portrait: 'otho' },
+  otho: { name: 'Otho', title: 'Dealer in precious metals', portrait: 'otho' },
+  witch: { name: 'Mother Agnes Rook', title: 'Elder of the Coven', portrait: 'witch' },
 };
 
 /** Who gives each special building's quest. Default quests come from the captain or the mayor. */

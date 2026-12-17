@@ -1,9 +1,11 @@
 export type Color = 'green' | 'amber' | 'red';
 
 export type SpecialKind = 'watchtower' | 'temple' | 'apothecary' | 'trainingyard' | 'library';
-export type BuildingKind = SpecialKind | 'dwelling' | 'mine' | 'dock' | 'townhall' | 'forestedge';
+/** Buildings that stay standing whatever happens (no disuse, no ruin, survive a fall) and don't count as specials. */
+export type LastingKind = 'mine' | 'coven' | 'outpost';
+export type BuildingKind = SpecialKind | 'dwelling' | LastingKind | 'dock' | 'townhall' | 'forestedge';
 /** Anything the build menu can raise. */
-export type BuildKind = SpecialKind | 'dwelling' | 'mine';
+export type BuildKind = SpecialKind | 'dwelling' | LastingKind;
 export type BuildingStatus = 'active' | 'disused' | 'ruin';
 
 export interface Building {
@@ -121,6 +123,10 @@ export type RuleKey =
   | 'mine'
   | 'azurite'
   | 'recruit'
+  | 'coven'
+  | 'witches'
+  | 'outpost'
+  | 'records'
   | 'no-record';
 
 export interface RecapEvent {
@@ -170,7 +176,7 @@ export interface NightLog {
 export type QuestType = 'minutes' | 'long' | 'days' | 'weight' | 'reading' | 'clean' | 'recovery' | 'scripture' | 'strain' | 'mine';
 
 /** Who hands out a quest. */
-export type GiverId = 'captain' | 'mayor' | 'watch' | 'scholar' | 'herbalist' | 'priest' | 'guard' | 'otho';
+export type GiverId = 'captain' | 'mayor' | 'watch' | 'scholar' | 'herbalist' | 'priest' | 'guard' | 'otho' | 'witch';
 
 export interface QuestOffer {
   type: QuestType;
@@ -268,6 +274,32 @@ export interface GameState {
   othoFrom?: string;
   /** Settlers the mayor paid for: the ship is away until they arrive. Missing or null when no ship is out. */
   recruit?: Recruit | null;
+  /** The day the witch came (the first time the town dropped below 80 villagers): the Coven can be built from then on. */
+  covenFrom?: string;
+  /** The day Otho announced the azurite in the hills (the first time the town reached 120): the Prospector's Outpost can be built. */
+  prospectFrom?: string;
+  /** The last day the prospectors went out, so days missed while the app was closed are still rolled. */
+  prospectedThrough?: string;
+  /** Witches out hunting vampires. Missing or null when none are out. */
+  witches?: WitchHunt | null;
+  /** The village's name, asked on first launch (and once from older saves). */
+  villageName?: string;
+  /** Records across the whole game, falls included. Missing in older saves until the game next opens. */
+  records?: VillageRecords;
+}
+
+export interface WitchHunt {
+  paidOn: string;
+  /** The morning the witches come back with the result. */
+  returnsOn: string;
+  paidWith: 'gold' | 'azurite';
+}
+
+export interface VillageRecords {
+  maxVillagers: number;
+  /** Fewest villagers the town has had (a fall itself doesn't count: the new settlers land at once). */
+  minVillagers: number;
+  maxVampires: number;
 }
 
 export interface Recruit {

@@ -2,11 +2,12 @@ import type { Ctx } from '../App';
 import { ICON } from '../art';
 import { populationCap } from '../engine/town';
 
-/** Gold (and azurite once the Mine is built), population and vampire counters. Each one opens the rule behind it. */
+/** Gold (and azurite once the Mine or the Prospector's Outpost is built), population and vampire counters. Each one opens the rule behind it. */
 export default function StatBar({ ctx }: { ctx: Ctx }) {
   const t = ctx.game.town;
   const cap = populationCap(t);
-  const mine = t.buildings.some((b) => b.kind === 'mine');
+  // Azurite shows once the town has a way to find it, or has some.
+  const mine = (t.azurite ?? 0) > 0 || t.buildings.some((b) => b.kind === 'mine' || b.kind === 'outpost');
   return (
     <div className={`statbar ${mine ? 'four' : ''}`}>
       <button className="stat" onClick={() => ctx.showRule('gold')} aria-label={`${t.gold} gold`}>

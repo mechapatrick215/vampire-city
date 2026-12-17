@@ -55,11 +55,37 @@ export const INTROS: Partial<Record<GiverId, { heading: string; lines: string[] 
     ],
   },
   otho: {
-    heading: 'A stranger with a stone eye',
+    heading: 'Otho finds the old mine',
     lines: [
-      'Salaam, friend! What a town you have raised at the edge of these dark woods. Every building standing, every lamp lit. I had to see it for myself.',
-      'I am Otho, a miner by trade. I came because of a rumour: these woods hide azurite, the blue stone, like this eye of mine. Long ago the people of the ruins dug it from a mine, now lost under the trees.',
-      'Find that mine and build it back, and I will have hard work for you: two tasks from your townsfolk at once, every week. Finish both and the stone is yours. Look in the build menu: the Mine is waiting.',
+      'Salaam again, friend! Every building standing, every lamp lit. I told you this town was worth the journey.',
+      'The hills have given up more than loose stones. Long ago the people of the ruins dug azurite from a mine, now lost under the trees, and at last I know where its mouth lies.',
+      'Build it back and I will have hard work for you: two tasks from your townsfolk at once, every week. Finish both and the stone is yours. Look in the build menu: the Mine is waiting.',
     ],
   },
+  witch: {
+    heading: 'A knock at the door at dusk',
+    lines: [
+      'It sounds like you have a vampire problem. We witches can help, for a price.',
+      'But be aware that not all people coming to the village will be as enthusiastic, because some are uncomfortable with abilities that some consider to be unnatural.',
+      'Raise a coven for us at the edge of town and we will hunt your vampires for you. Look for the Witch’s Coven in the build menu.',
+    ],
+  },
+};
+
+/** Otho's first visit: the town has reached 120 villagers and he has heard about the azurite in the hills. */
+export const PROSPECT_INTRO = {
+  heading: 'Rumours of azurite',
+  lines: [
+    'I am Otho, dealer in precious metals. I’ve heard rumors that the most precious and rare commodity known, azurite, is rumored to lie beneath the hills in the wilderness outside the town.',
+    'Build a Prospector’s Outpost and send prospectors into the hills. Most days they will come back with nothing but sore feet, but now and then they will find a stone. Look for the outpost in the build menu.',
+  ],
+};
+
+/** The same news, when Otho already knows the town (older saves where the Mine came first). */
+export const PROSPECT_INTRO_AGAIN = {
+  heading: 'Rumours of azurite',
+  lines: [
+    'Otho again, friend. The mine is not the only place the blue stone hides: I’ve heard rumors that azurite lies beneath the hills in the wilderness outside the town, too.',
+    'Build a Prospector’s Outpost and send prospectors into the hills. Most days they will come back with nothing but sore feet, but now and then they will find a stone. Look for the outpost in the build menu.',
+  ],
 };

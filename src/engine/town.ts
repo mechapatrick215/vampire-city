@@ -1,4 +1,4 @@
-import { buildCost, RULES, SPECIALS } from './rules';
+import { buildCost, isLasting, RULES, SPECIALS } from './rules';
 import type { Building, BuildingKind, BuildKind, SpecialKind, Town } from './types';
 
 const START_KINDS: { kind: BuildingKind; variant?: 'a' | 'b' | 'c' }[] = [
@@ -48,6 +48,11 @@ export function activeSpecials(t: Town): Building[] {
   return t.buildings.filter((b) => (SPECIALS as string[]).includes(b.kind) && b.status === 'active');
 }
 
+/** Is this building standing in town (built at any time; lasting buildings never go away)? */
+export function hasBuilt(t: Town, kind: BuildingKind): boolean {
+  return t.buildings.some((b) => b.kind === kind && b.status !== 'ruin');
+}
+
 export function hasActive(t: Town, kind: SpecialKind): boolean {
   return t.buildings.some((b) => b.kind === kind && b.status === 'active');
 }
@@ -81,7 +86,7 @@ export function standingSpecials(t: Town): number {
 /** Villagers needed before a new building of this kind can be raised: 30 per special counting the new one, 200 for the Mine, none for dwellings. */
 export function minPopulation(t: Town, kind: BuildKind): number {
   if (kind === 'mine') return RULES.minePopulation;
-  if (kind === 'dwelling') return 0;
+  if (kind === 'dwelling' || kind === 'coven' || kind === 'outpost') return 0;
   return (standingSpecials(t) + 1) * RULES.popPerSpecial;
 }
 
@@ -137,14 +142,14 @@ export function restore(t: Town, buildingId: string): Town {
 /**
  * The town falls: new settlers arrive and start from the starting state (gold and azurite back to 0).
  * Everything else from the old town stays behind as ruins that can be restored for 40 gold,
- * except the Mine, which stays standing and active.
+ * except the Mine, the Coven and the Prospector's Outpost, which stay standing and active.
  */
 export function fallTown(t: Town): Town {
   const fresh = newTown();
   const startIds = new Set(fresh.buildings.map((b) => b.id));
   const ruins = t.buildings
     .filter((b) => !startIds.has(b.id))
-    .map((b) => (b.kind === 'mine' ? { ...b } : { ...b, status: 'ruin' as const }));
+    .map((b) => (isLasting(b.kind) ? { ...b } : { ...b, status: 'ruin' as const }));
   const out: Town = { ...fresh, buildings: [...fresh.buildings, ...ruins], fallCount: t.fallCount + 1 };
   // The dead are remembered through a fall; the new settlers are named when they land (see syncRoster).
   if (t.lost) out.lost = t.lost;

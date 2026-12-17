@@ -14,6 +14,7 @@ import CodexScreen from './screens/CodexScreen';
 import SettingsScreen from './screens/SettingsScreen';
 import RuleSheet from './components/RuleSheet';
 import CheckinPrompt from './components/CheckinPrompt';
+import VillageNamePrompt from './components/VillageNamePrompt';
 
 export type Tab = 'recap' | 'town' | 'build' | 'quests' | 'codex' | 'settings';
 
@@ -309,7 +310,14 @@ export default function App() {
         </button>
       </nav>
 
-      {rule ? <RuleSheet rule={rule} onClose={() => setRule(null)} /> : <CheckinPrompt ctx={ctx} />}
+      {rule ? (
+        <RuleSheet rule={rule} onClose={() => setRule(null)} />
+      ) : !game.villageName ? (
+        // New games name the village first; older saves are asked once, the next time they open.
+        <VillageNamePrompt ctx={ctx} />
+      ) : (
+        <CheckinPrompt ctx={ctx} />
+      )}
       {toastText && (
         <div className="toast" role="status">
           {toastText}
