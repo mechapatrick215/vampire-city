@@ -117,3 +117,46 @@ describe('villager roster', () => {
     expect(shortDate('2026-11-20')).toBe('20 Nov 26');
   });
 });
+
+describe('arrival dates for saves that got their roster late', () => {
+  const recap = (date: string, ...texts: string[]): any => ({ id: `r-${date}`, date, events: texts.map((text) => ({ text })) });
+
+  it('settlers who came before the roster get the day they really arrived', () => {
+    const g = newGame(now, '2026-11-28');
+    const old: GameState = {
+      ...g,
+      town: { ...g.town, population: 114 },
+      recaps: [
+        ...g.recaps,
+        recap('2026-12-01', 'Sleep performance 90%: a green night.', '+2 villagers arrived.'),
+        recap('2026-12-14', 'The ship is back: 10 new settlers joined the town.', 'Sleep performance 90%: a green night.', '+2 villagers arrived.'),
+      ],
+    };
+    delete old.town.roster;
+    delete old.town.rosterDated;
+    const t = tick(old, '2026-12-17').town;
+    const count = (d: string) => t.roster!.filter((v) => v.arrived === d).length;
+    expect(count('2026-12-14')).toBe(12);
+    expect(count('2026-12-01')).toBe(2);
+    expect(count('2026-11-28')).toBe(100);
+    // done once: a later open changes nothing
+    expect(tick({ ...old, town: t }, '2026-12-18').town.roster).toEqual(t.roster);
+  });
+
+  it('a save that already got its roster with everyone on landing day is fixed too', () => {
+    const g = newGame(now, '2026-11-28');
+    const t0 = { ...g.town, population: 110, roster: [] as any[] };
+    addVillagers(t0, 110, '2026-11-28');
+    delete (t0 as any).rosterDated;
+    const old: GameState = { ...g, town: t0, recaps: [...g.recaps, recap('2026-12-14', 'The ship is back: 10 new settlers joined the town.')] };
+    const t = tick(old, '2026-12-17').town;
+    expect(t.roster!.filter((v) => v.arrived === '2026-12-14').length).toBe(10);
+  });
+
+  it('new games are left alone', () => {
+    let g = newGame(now, DAY);
+    g = simulateNight(g, 90, now, '2026-12-16');
+    expect(g.town.rosterDated).toBe(true);
+    expect(tick(g, '2026-12-17').town.roster).toEqual(g.town.roster);
+  });
+});

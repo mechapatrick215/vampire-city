@@ -18,6 +18,8 @@ What the villagers say on the Town screen. One comment shows at a time, above th
 - **villager** lines can be said by anyone. The others are said only by that building's villagers, so they only appear while the building is active: priest (Temple), fighter (Barracks), watchman (Watchtower), scholar (Library), herbalist (Apothecary).
 - **sunday** lines are mixed in on Sundays, said by anyone.
 - **built**, **disused** and **restored** lines are mixed in the day after a building is built, falls into disuse or is restored, said by anyone.
+- **witches** lines are mixed in while the Coven's witches walk the town: unease about witches, with some hope they'll help with the vampires. Said by anyone (never by a witch).
+- **prospectors** lines are mixed in while prospectors walk the town: excitement about azurite in the hills. Said by anyone.
 
 ## green: villager
 
@@ -304,3 +306,29 @@ What the villagers say on the Town screen. One comment shows at a time, above th
 - They mended the {building} roof and patched the walls. Good as new. Nearly.
 - The old {building} lives again. Raise a mug to that.
 - The {building} restored! Our grandchildren will thank us.
+
+## witches
+
+- There's a witch buying eggs at the market. Nobody will stand behind her in the queue.
+- My mother would turn in her grave, witches walking our streets. Then again, so would the vampires.
+- I don't hold with spells and cauldrons. But I hold with fewer vampires even less.
+- One of the witches looked at my goat. The goat hasn't been right since.
+- They say a witch can smell a vampire's lair from a mile off. I hope that's true.
+- I crossed the road when the witch went by. She smiled. I'm not sure that was better.
+- Unnatural, the lot of them. Still, if they rid us of the fiends, I'll keep my mouth shut.
+- The witches lit candles at the forest edge last night. First quiet night in a week.
+- My wife says the witches are our best hope. I say they give me the shivers. We're both right.
+- Better a witch at your door than a vampire at your window, I suppose.
+
+## prospectors
+
+- The prospectors are back from the hills, filthy and grinning. Do you think they found something?
+- Azurite, in our own hills! Imagine what that could buy the town.
+- I've half a mind to grab a shovel and join the prospectors.
+- My cousin swears he saw a blue glint up on the ridge. He also swears a lot of things.
+- They say a single azurite stone is worth a year's harvest.
+- The prospectors left at dawn with picks and rope. The whole town waved them off.
+- If there's blue stone in those hills, this town could be the richest on the coast.
+- I asked a prospector what they'd found. He just tapped his nose and winked.
+- Azurite fever has taken the town. Nobody talks about the weather anymore.
+- I've started looking at every rock I pass. Just in case.
