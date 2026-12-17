@@ -43,6 +43,9 @@ export const RULES = {
   /** Chance each day that the prospectors come back with 1 azurite. */
   prospectChance: 0.1,
   greenGrowth: 2,
+  /** Each night with low morale may see villagers leave; each morning with high morale may see newcomers. */
+  moraleChance: 0.25,
+  moraleMaxPeople: 5,
   greenThreshold: 85,
   amberThreshold: 70,
   warningsBeforeVampires: 3,

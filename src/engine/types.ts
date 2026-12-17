@@ -1,5 +1,8 @@
 export type Color = 'green' | 'amber' | 'red';
 
+/** How the villagers feel, set by the colour of the last 7 moons. */
+export type Morale = 'high' | 'medium' | 'low';
+
 export type SpecialKind = 'watchtower' | 'temple' | 'apothecary' | 'trainingyard' | 'library';
 /** Buildings that stay standing whatever happens (no disuse, no ruin, survive a fall) and don't count as specials. */
 export type LastingKind = 'mine' | 'coven' | 'outpost';
@@ -38,6 +41,10 @@ export interface Town {
   lost?: LostVillager[];
   /** Id for the next villager to arrive. */
   nextVillagerId?: number;
+  /** Colours of the last 7 nights, oldest first. Kept through a fall. Missing in older saves until the game next opens. */
+  moons?: Color[];
+  /** Missing in older saves until the game next opens. Kept through a fall. */
+  morale?: Morale;
 }
 
 export interface Villager {
@@ -48,6 +55,12 @@ export interface Villager {
   job: string;
   /** Local date they arrived. */
   arrived: string;
+}
+
+/** A villager named in the morning recap. */
+export interface RecapVillager {
+  name: string;
+  job: string;
 }
 
 export interface LostVillager {
@@ -127,6 +140,7 @@ export type RuleKey =
   | 'witches'
   | 'outpost'
   | 'records'
+  | 'morale'
   | 'no-record';
 
 export interface RecapEvent {
@@ -156,6 +170,10 @@ export interface Recap {
   speaker?: GiverId;
   /** The villagers the vampires took that night. Missing in older recaps. */
   taken?: LostVillager[];
+  /** Villagers who left town in the night because morale was low. */
+  left?: RecapVillager[];
+  /** Villagers who arrived in the morning because morale was high. */
+  joined?: RecapVillager[];
   seen: boolean;
   debug?: boolean;
 }
@@ -286,6 +304,8 @@ export interface GameState {
   villageName?: string;
   /** Records across the whole game, falls included. Missing in older saves until the game next opens. */
   records?: VillageRecords;
+  /** The morale splash screen: shown once, the next time the app opens after morale changes. */
+  moraleNews?: MoraleNews | null;
 }
 
 export interface WitchHunt {
@@ -300,6 +320,14 @@ export interface VillageRecords {
   /** Fewest villagers the town has had (a fall itself doesn't count: the new settlers land at once). */
   minVillagers: number;
   maxVampires: number;
+}
+
+export interface MoraleNews {
+  from: Morale;
+  to: Morale;
+  /** The morning it changed. */
+  date: string;
+  seen: boolean;
 }
 
 export interface Recruit {

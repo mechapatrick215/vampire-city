@@ -26,6 +26,8 @@ export function newTown(): Town {
     fallCount: 0,
     lastColor: null,
     azurite: 0,
+    moons: [],
+    morale: 'medium',
   };
 }
 
@@ -33,6 +35,7 @@ export function cloneTown(t: Town): Town {
   const c: Town = { ...t, buildings: t.buildings.map((b) => ({ ...b })) };
   if (t.roster) c.roster = [...t.roster];
   if (t.lost) c.lost = [...t.lost];
+  if (t.moons) c.moons = [...t.moons];
   return c;
 }
 
@@ -155,5 +158,8 @@ export function fallTown(t: Town): Town {
   if (t.lost) out.lost = t.lost;
   if (t.nextVillagerId) out.nextVillagerId = t.nextVillagerId;
   if (t.roster) out.roster = [];
+  // Morale is about the player's nights, not the buildings: it carries on.
+  if (t.moons) out.moons = [...t.moons];
+  if (t.morale) out.morale = t.morale;
   return out;
 }
