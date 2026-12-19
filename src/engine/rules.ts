@@ -1,4 +1,5 @@
 import type { BuildingKind, BuildKind, Color, LastingKind, QuestType, SpecialKind } from './types';
+import { device, recoveryValue, strainValue } from './device';
 
 /** All the numbers from the design doc in one place, so they are easy to tune later. */
 export const RULES = {
@@ -19,8 +20,10 @@ export const RULES = {
   overweightBmi: 25,
   /** Workouts needed for the Barracks strain quest. */
   strainWorkouts: 3,
-  /** WHOOP counts a recovery of 67% or more as green. */
-  greenRecovery: 67,
+  /** Green morning: WHOOP recovery of 67% or more, or Garmin Body Battery on waking of 70 or more. See device.ts. */
+  get greenRecovery() {
+    return device().greenRecovery;
+  },
   /** Completed quests before the mayor starts handing out quests too. */
   mayorAfterQuests: 2,
   /** The mayor's recruiting drive: gold paid, settlers brought, days the ship is away. */
@@ -51,8 +54,13 @@ export const RULES = {
   /** Each night with low morale may see villagers leave; each morning with high morale may see newcomers. */
   moraleChance: 0.25,
   moraleMaxPeople: 5,
-  greenThreshold: 85,
-  amberThreshold: 70,
+  /** Night colour cut-offs for the sleep number (WHOOP sleep performance or Garmin sleep score). See device.ts. */
+  get greenThreshold() {
+    return device().sleepGreen;
+  },
+  get amberThreshold() {
+    return device().sleepAmber;
+  },
   warningsBeforeVampires: 3,
   disuseRatio: 15,
   disuseChance: 0.5,
@@ -141,12 +149,19 @@ export const QUESTS: Record<QuestType, QuestInfo> = {
   reading: { name: 'Reading before bed', source: 'library', targets: [4, 5, 6], rewards: SPECIAL_REWARDS },
   /** Retired: days eaten clean. Kept so quests in older saves still finish. */
   clean: { name: 'Eating clean', source: 'apothecary', targets: [4, 5, 6], rewards: SPECIAL_REWARDS },
-  /** Mornings with a green WHOOP recovery (67%+), Sunday to Saturday. */
+  /** Mornings with a green recovery (WHOOP 67%+, Garmin Body Battery 70+), Sunday to Saturday. */
   recovery: { name: 'Green mornings', source: 'apothecary', targets: [4, 5, 6], rewards: SPECIAL_REWARDS },
   /** Days studying the holy books, Sunday to Saturday. */
   scripture: { name: 'The holy books', source: 'temple', targets: [4, 5, 6], rewards: SPECIAL_REWARDS },
-  /** Minimum strain of each of 3 workouts. */
-  strain: { name: 'Hard training', source: 'trainingyard', targets: [9.5, 11, 12.5], rewards: SPECIAL_REWARDS },
+  /** Minimum strain (WHOOP) or Training Effect (Garmin) of each of 3 workouts. */
+  strain: {
+    name: 'Hard training',
+    source: 'trainingyard',
+    get targets() {
+      return device().strainTargets;
+    },
+    rewards: SPECIAL_REWARDS,
+  },
   /** Two building quests at once. Target = mine level (1-3); reward is azurite, not gold. */
   mine: { name: 'Mine quest', source: 'mine', targets: [1, 2, 3], rewards: [1, 2, 3] },
 };
@@ -218,17 +233,17 @@ export function questLabel(type: QuestType, target: number): string {
     case 'clean':
       return `Eat clean on ${target} of 7 days`;
     case 'recovery':
-      return `Green WHOOP recovery (${RULES.greenRecovery}%+) on ${target} of 7 mornings`;
+      return `Green ${device().name} ${device().recoveryName} (${recoveryValue(RULES.greenRecovery)}+) on ${target} of 7 mornings`;
     case 'mine':
       return `Two building quests at mine level ${target}`;
     case 'scripture':
       return `Study the holy books on ${target} of 7 days`;
     case 'strain':
-      return `${RULES.strainWorkouts} workouts of ${target}+ strain`;
+      return `${RULES.strainWorkouts} workouts of ${strainValue(target)}+ ${device().strainName}`;
   }
 }
 
-/** Body mass index from WHOOP's height (m) and weight (kg). */
+/** Body mass index from height (m) and weight (kg). */
 export function bmi(heightM: number, weightKg: number): number {
   return weightKg / (heightM * heightM);
 }

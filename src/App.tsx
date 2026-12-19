@@ -2,8 +2,9 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { applySync, markRecapsSeen, newGame, tick } from './engine/game';
 import { deviceDate } from './engine/time';
 import type { GameState, RuleKey } from './engine/types';
-import { fetchWhoop, isStandalone, NotConnected, whoopStatus } from './api';
-import { clearGame, loadGame, saveGame, setSessionKey } from './storage';
+import { deviceStatus, fetchHealth, isStandalone, NotConnected } from './api';
+import { clearGame, getDeviceKind, loadGame, saveGame, setDeviceKind, setSessionKey } from './storage';
+import { setDevice } from './engine/device';
 import { ICON } from './art';
 import { newerBuildDeployed } from './version';
 import RecapScreen from './screens/RecapScreen';
@@ -18,6 +19,9 @@ import MoraleSplash from './components/MoraleSplash';
 import ShipSplash from './components/ShipSplash';
 import { moraleNewsDue, shipNewsDue } from './engine/game';
 import VillageNamePrompt from './components/VillageNamePrompt';
+
+// The rules and wording follow the wearable this phone plays with.
+setDevice(getDeviceKind());
 
 export type Tab = 'recap' | 'town' | 'build' | 'quests' | 'codex' | 'settings';
 
@@ -122,7 +126,7 @@ export default function App() {
       const startMs = Date.parse(g.startedAt);
       const fromLast = g.lastSyncAt ? Date.parse(g.lastSyncAt) - 4 * 86400_000 : startMs;
       const start = new Date(Math.max(startMs, fromLast)).toISOString();
-      const data = await fetchWhoop(start);
+      const data = await fetchHealth(start, deviceDate());
       const before = gameRef.current!;
       const next = applySync(before, data, new Date(), deviceDate());
       commit(next);
@@ -153,6 +157,8 @@ export default function App() {
       if (key || err) history.replaceState(null, '', location.pathname);
       if (key) {
         setSessionKey(key);
+        setDeviceKind('whoop');
+        setDevice('whoop');
         setBanner(
           isStandalone()
             ? { kind: 'info', text: 'WHOOP connected.' }
@@ -180,7 +186,7 @@ export default function App() {
       commit(g);
       if (g.recaps.some((r) => !r.seen)) setTabState('recap');
 
-      const ok = await whoopStatus();
+      const ok = await deviceStatus();
       if (cancelled) return;
       setConnected(ok);
       if (ok) await sync();
@@ -190,7 +196,7 @@ export default function App() {
     };
   }, [commit, sync]);
 
-  // Check WHOOP again whenever the app comes back to the foreground.
+  // Check WHOOP or Garmin again whenever the app comes back to the foreground.
   useEffect(() => {
     const onVis = () => {
       if (document.visibilityState !== 'visible' || !gameRef.current) return;

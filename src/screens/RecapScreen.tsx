@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Ctx } from '../App';
+import { sleepValue } from '../engine/device';
 import { art, ICON, moonFor } from '../art';
 import Portrait from '../components/Portrait';
 import { GIVERS } from '../engine/givers';
@@ -23,9 +24,9 @@ function RecapCard({ recap, ctx, hero }: { recap: Recap; ctx: Ctx; hero?: boolea
           {recap.debug && <span className="tag">test</span>}
         </div>
         {recap.color ? (
-          <button className="moon" onClick={rule('sleep-color')} aria-label={`Sleep ${recap.performance}%, ${recap.color} night`}>
+          <button className="moon" onClick={rule('sleep-color')} aria-label={`Sleep ${sleepValue(recap.performance)}, ${recap.color} night`}>
             <img src={moonFor(recap.color)} alt="" />
-            <span className="perf">{recap.performance}%</span>
+            <span className="perf">{sleepValue(recap.performance)}</span>
             <span className="moon-label">{recap.color} night</span>
           </button>
         ) : (
@@ -129,7 +130,7 @@ export default function RecapScreen({ ctx }: { ctx: Ctx }) {
       <h1 className="title">Morning recap</h1>
       {!ctx.connected && (
         <button className="notice" onClick={() => ctx.setTab('settings')}>
-          Not connected to WHOOP yet. Tap here to connect, or try the game with the test tools in Settings.
+          Not connected to WHOOP or Garmin yet. Tap here to connect, or try the game with the test tools in Settings.
         </button>
       )}
       {latest ? <RecapCard recap={latest} ctx={ctx} hero /> : <p className="muted">No nights yet.</p>}
@@ -143,7 +144,7 @@ export default function RecapScreen({ ctx }: { ctx: Ctx }) {
                   <summary>
                     {r.color ? <img src={moonFor(r.color)} alt={`${r.color} night`} /> : <span className="spacer" />}
                     <span>{prettyDate(r.date)}</span>
-                    <span className="muted">{r.color ? `${r.performance}%` : 'Arrival'}</span>
+                    <span className="muted">{r.color ? sleepValue(r.performance) : 'Arrival'}</span>
                     <span className="muted right">
                       {r.popAfter} villagers{r.goldEarned ? `, +${r.goldEarned} gold` : ''}
                     </span>

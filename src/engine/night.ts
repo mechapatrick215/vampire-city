@@ -1,10 +1,13 @@
 import { chance, makeRng } from './rng';
+import { device, sleepValue } from './device';
 import { colorFor, RULES, BUILDING_INFO } from './rules';
 import { activeDwellings, activeSpecials, cloneTown, fallTown, hasActive, populationCap } from './town';
 import { addVillagers, leaveVillagers, syncRoster, takeVillagers } from './roster';
 import { MORALE_NIGHTS, moraleFor, moraleRank } from './morale';
 import type { Color, LostVillager, Morale, RecapEvent, RecapVillager, Town } from './types';
 import type { DialogueTopic } from './dialogue';
+
+const capitalize = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 
 export interface NightResult {
   town: Town;
@@ -53,7 +56,7 @@ export function resolveNight(before: Town, performance: number, seedKey: string)
   const moraleRng = makeRng(`morale:${seedKey}`);
 
   events.push({
-    text: `Sleep performance ${pct}%: a ${color} night.`,
+    text: `${capitalize(device().sleepName)} ${sleepValue(pct)}: ${color === 'amber' ? 'an' : 'a'} ${color} night.`,
     rule: 'sleep-color',
     tone: color === 'green' ? 'good' : color === 'amber' ? 'warn' : 'bad',
   });
