@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Ctx } from '../App';
+import { device } from '../engine/device';
 import { activeArt, buildingArt, ICON } from '../art';
 import AzuriteSale from '../components/AzuriteSale';
 import Portrait from '../components/Portrait';
@@ -117,7 +118,7 @@ export default function BuildScreen({ ctx }: { ctx: Ctx }) {
           </div>
         </div>
       )}
-      <p className="muted small center">Gold comes from WHOOP workouts: 1 gold for every 2 minutes, any day of the week.</p>
+      <p className="muted small center">Gold comes from {device().name} workouts: 1 gold for every 2 minutes, any day of the week.</p>
     </div>
   );
 }

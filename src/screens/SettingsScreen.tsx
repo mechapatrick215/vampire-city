@@ -1,21 +1,32 @@
 import { useState } from 'react';
 import type { Ctx } from '../App';
-import { isStandalone, whoopLogout } from '../api';
+import { connectGarmin, disconnectDevice, isStandalone } from '../api';
+import { device, setDevice, sleepValue, recoveryValue, strainValue } from '../engine/device';
 import { BUILD_ID } from '../version';
 import { replayNight, simulateBody, simulateNight, simulateRecovery, simulateWorkout } from '../engine/game';
 import { bmi, colorFor, KG_TO_LB } from '../engine/rules';
 import { prettyDate } from '../engine/time';
 import type { GameState } from '../engine/types';
-import { getSessionKey, setSessionKey } from '../storage';
+import { getDeviceKind, getHeightM, getSessionKey, setDeviceKind, setHeightM, setSessionKey } from '../storage';
 import VillageNamePrompt from '../components/VillageNamePrompt';
 
 export default function SettingsScreen({ ctx }: { ctx: Ctx }) {
   const [perf, setPerf] = useState(90);
   const [minutes, setMinutes] = useState(30);
-  const [strain, setStrain] = useState(10);
+  const dev = device();
+  const [strain, setStrain] = useState(dev.kind === 'garmin' ? 3.5 : 10);
   const [pounds, setPounds] = useState(200);
   const [recovery, setRecovery] = useState(70);
   const [pasted, setPasted] = useState('');
+  const [garminKey, setGarminKeyText] = useState('');
+  const [connecting, setConnecting] = useState(false);
+  const savedHeightIn = getHeightM() ? Math.round(getHeightM()! / 0.0254) : null;
+  const [feet, setFeet] = useState(savedHeightIn ? String(Math.floor(savedHeightIn / 12)) : '');
+  const [inches, setInches] = useState(savedHeightIn ? String(savedHeightIn % 12) : '');
+  const heightFromForm = () => {
+    const total = Number(feet) * 12 + Number(inches || 0);
+    return Number.isFinite(total) && total >= 36 && total <= 96 ? Math.round(total * 0.0254 * 1000) / 1000 : null;
+  };
   const [confirmReset, setConfirmReset] = useState(false);
   const [replay, setReplay] = useState<string | null>(null);
   const [renaming, setRenaming] = useState(false);
@@ -63,23 +74,25 @@ export default function SettingsScreen({ ctx }: { ctx: Ctx }) {
       )}
 
       <section className="panel">
-        <h2 className="subtitle">WHOOP</h2>
+        <h2 className="subtitle">{ctx.connected ? dev.name : 'Your wearable'}</h2>
         {ctx.connected ? (
           <>
             <p>
-              <span className="ok-dot" /> Connected.{' '}
+              <span className="ok-dot" /> Connected to {dev.name}.{' '}
               {g.lastSyncAt ? `Last checked ${new Date(g.lastSyncAt).toLocaleString()}.` : 'Not checked yet.'}
             </p>
             <div className="row">
               <button className="btn" disabled={ctx.syncing} onClick={() => void ctx.sync()}>
-                {ctx.syncing ? 'Checking...' : 'Check WHOOP now'}
+                {ctx.syncing ? 'Checking...' : `Check ${dev.name} now`}
               </button>
               <button
                 className="btn ghost"
                 onClick={async () => {
-                  await whoopLogout();
+                  const name = dev.name;
+                  await disconnectDevice();
+                  setDevice(getDeviceKind());
                   ctx.setConnected(false);
-                  ctx.toast('Disconnected from WHOOP.');
+                  ctx.toast(`Disconnected from ${name}.`);
                 }}
               >
                 Disconnect
@@ -88,7 +101,8 @@ export default function SettingsScreen({ ctx }: { ctx: Ctx }) {
           </>
         ) : (
           <>
-            <p>Connect WHOOP so your sleep and workouts run the town.</p>
+            <p>Connect your WHOOP or Garmin so your sleep and workouts run the town.</p>
+            <h3 className="small-heading">WHOOP</h3>
             <a className="btn" href="/api/whoop/login">
               Connect WHOOP
             </a>
@@ -103,6 +117,8 @@ export default function SettingsScreen({ ctx }: { ctx: Ctx }) {
                 disabled={pasted.length < 40}
                 onClick={async () => {
                   setSessionKey(pasted);
+                  setDeviceKind('whoop');
+                  setDevice('whoop');
                   setPasted('');
                   ctx.setConnected(true);
                   await ctx.sync();
@@ -111,22 +127,86 @@ export default function SettingsScreen({ ctx }: { ctx: Ctx }) {
                 Use this key
               </button>
             </details>
+            <h3 className="small-heading">Garmin</h3>
+            <ol className="small steps">
+              <li>
+                In Garmin Connect, open{' '}
+                <a href="https://connect.garmin.com/app/settings/personalApiToken" target="_blank" rel="noreferrer">
+                  Personal API Key
+                </a>
+                , tap Create Key, accept the terms and pick how long it lasts (a year is easiest).
+              </li>
+              <li>Copy the key. Garmin shows it only once.</li>
+              <li>Paste it here. It stays on this phone.</li>
+            </ol>
+            <textarea value={garminKey} onChange={(e) => setGarminKeyText(e.target.value.trim())} placeholder="Paste your Garmin Personal API key" rows={3} />
+            <button
+              className="btn"
+              disabled={garminKey.length < 20 || connecting}
+              onClick={async () => {
+                setConnecting(true);
+                try {
+                  await connectGarmin(garminKey);
+                  setDevice('garmin');
+                  setGarminKeyText('');
+                  ctx.setConnected(true);
+                  ctx.toast('Garmin connected.');
+                  await ctx.sync();
+                } catch (e) {
+                  ctx.toast(e instanceof Error ? e.message : String(e));
+                } finally {
+                  setConnecting(false);
+                }
+              }}
+            >
+              {connecting ? 'Checking...' : 'Connect Garmin'}
+            </button>
           </>
+        )}
+        {ctx.connected && dev.kind === 'garmin' && (
+          <div className="height-setting">
+            <p className="small">Your height (Garmin doesn't share it, and weight quests need it):</p>
+            <div className="row">
+              <label className="inline-field">
+                <input type="number" inputMode="numeric" min={3} max={7} value={feet} onChange={(e) => setFeet(e.target.value)} /> ft
+              </label>
+              <label className="inline-field">
+                <input type="number" inputMode="numeric" min={0} max={11} value={inches} onChange={(e) => setInches(e.target.value)} /> in
+              </label>
+              <button
+                className="btn small"
+                disabled={!heightFromForm()}
+                onClick={async () => {
+                  setHeightM(heightFromForm());
+                  ctx.toast('Height saved.');
+                  await ctx.sync();
+                }}
+              >
+                Save
+              </button>
+            </div>
+          </div>
         )}
         {g.body && (
           <p className="muted small">
-            WHOOP height and weight: {(g.body.heightM * 100).toFixed(0)} cm, {(g.body.weightKg * KG_TO_LB).toFixed(1)} lb (BMI{' '}
-            {bmi(g.body.heightM, g.body.weightKg).toFixed(1)}). Weight quests use the weight you enter in the WHOOP app.
+            {dev.name} height and weight: {(g.body.heightM * 100).toFixed(0)} cm, {(g.body.weightKg * KG_TO_LB).toFixed(1)} lb (BMI{' '}
+            {bmi(g.body.heightM, g.body.weightKg).toFixed(1)}). Weight quests use the weight you enter in {dev.weightSource}.
           </p>
         )}
-        {ctx.connected && g.bodyUnavailable && (
+        {ctx.connected && g.bodyUnavailable && dev.kind === 'whoop' && (
           <p className="small">
             WHOOP isn't sharing your height and weight yet, which the Watchtower's weight quests need. Tap Disconnect, then Connect WHOOP again
             and allow body measurements.
           </p>
         )}
+        {ctx.connected && g.bodyUnavailable && dev.kind === 'garmin' && (
+          <p className="small">
+            {getHeightM() ? 'No weight found in Garmin Connect from the last 90 days.' : 'Enter your height above.'} The Watchtower's weight quests need
+            both. Weigh in on a Garmin scale or add your weight in Garmin Connect.
+          </p>
+        )}
         {ctx.syncError && <p className="error small">{ctx.syncError}</p>}
-        {getSessionKey() && ctx.connected && (
+        {dev.kind === 'whoop' && getSessionKey() && ctx.connected && (
           <details className="small-details">
             <summary>Show connection key</summary>
             <p className="muted small">Paste this into another copy of the app to connect it. Keep it private.</p>
@@ -159,7 +239,7 @@ export default function SettingsScreen({ ctx }: { ctx: Ctx }) {
         <p className="muted small">These add pretend data marked "test", so you can try the game without waiting for a night.</p>
         <label className="field">
           <span>
-            Sleep performance: <b>{perf}%</b> ({colorFor(perf)})
+            {dev.sleepName.charAt(0).toUpperCase() + dev.sleepName.slice(1)}: <b>{sleepValue(perf)}</b> ({colorFor(perf)})
           </span>
           <input type="range" min={30} max={100} value={perf} onChange={(e) => setPerf(Number(e.target.value))} />
         </label>
@@ -179,9 +259,9 @@ export default function SettingsScreen({ ctx }: { ctx: Ctx }) {
         </label>
         <label className="field">
           <span>
-            Workout strain: <b>{strain.toFixed(1)}</b>
+            Workout {dev.strainName}: <b>{strainValue(strain)}</b>
           </span>
-          <input type="range" min={4} max={18} step={0.5} value={strain} onChange={(e) => setStrain(Number(e.target.value))} />
+          <input type="range" min={dev.strainMin} max={dev.strainMax} step={dev.strainStep} value={strain} onChange={(e) => setStrain(Number(e.target.value))} />
         </label>
         <button
           className="btn ghost"
@@ -205,11 +285,11 @@ export default function SettingsScreen({ ctx }: { ctx: Ctx }) {
         </button>
         <label className="field">
           <span>
-            Recovery this morning: <b>{recovery}%</b> ({recovery >= 67 ? 'green' : recovery >= 34 ? 'yellow' : 'red'})
+            {dev.kind === 'garmin' ? 'Body Battery on waking' : 'Recovery this morning'}: <b>{recoveryValue(recovery)}</b> ({recovery >= dev.greenRecovery ? 'green' : 'not green'})
           </span>
           <input type="range" min={1} max={100} value={recovery} onChange={(e) => setRecovery(Number(e.target.value))} />
         </label>
-        <button className="btn ghost" onClick={() => ctx.update((s) => simulateRecovery(s, recovery, ctx.today)) && ctx.toast(`Recovery set to ${recovery}% for today.`)}>
+        <button className="btn ghost" onClick={() => ctx.update((s) => simulateRecovery(s, recovery, ctx.today)) && ctx.toast(`${dev.kind === 'garmin' ? 'Body Battery' : 'Recovery'} set to ${recoveryValue(recovery)} for today.`)}>
           Set a test recovery
         </button>
         <button
@@ -220,7 +300,7 @@ export default function SettingsScreen({ ctx }: { ctx: Ctx }) {
             const r = replayNight(lastNight)!;
             const same = JSON.stringify(r.town) === JSON.stringify(g.nights[g.nights.length - 1] === lastNight ? g.town : r.town);
             setReplay(
-              `Replayed ${prettyDate(lastNight.date)} (${lastNight.performance}%): ${r.events.map((e) => e.text).join(' ')}${same ? ' Same result as the real night.' : ''}`,
+              `Replayed ${prettyDate(lastNight.date)} (${sleepValue(lastNight.performance)}): ${r.events.map((e) => e.text).join(' ')}${same ? ' Same result as the real night.' : ''}`,
             );
           }}
         >

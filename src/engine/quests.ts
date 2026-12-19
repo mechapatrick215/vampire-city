@@ -1,6 +1,7 @@
 import { QUEST_GIVER } from './givers';
 import { makeRng } from './rng';
 import { DEFAULT_QUESTS, isHabit, KG_TO_LB, questLevels, questReward, questTarget, QUESTS, RULES, withBarracks } from './rules';
+import { device, strainValue } from './device';
 import { addDays, dayOfWeek, questWeekFor } from './time';
 import type { ActiveQuest, BodyRecord, QuestBoard, QuestOffer, QuestPart, QuestResult, QuestType, WorkoutLog } from './types';
 
@@ -22,7 +23,7 @@ export const NO_SPECIALS: OfferContext = { specials: [], mayor: false };
 export interface QuestData {
   workouts: WorkoutLog[];
   body?: BodyRecord | null;
-  /** WHOOP recovery score per morning. */
+  /** Recovery score per morning (WHOOP recovery or Garmin Body Battery on waking). */
   recoveries?: Record<string, number>;
 }
 
@@ -80,7 +81,7 @@ export function habitDays(weekStart: string): string[] {
   return Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
 }
 
-/** Mornings in the week with a green WHOOP recovery. */
+/** Mornings in the week with a green recovery. */
 export function greenMornings(weekStart: string, recoveries: Record<string, number> | undefined): number {
   return habitDays(weekStart).filter((d) => (recoveries?.[d] ?? -1) >= RULES.greenRecovery).length;
 }
@@ -124,7 +125,7 @@ export function questProgress(q: ProgressInput, data: QuestData | WorkoutLog[]):
       value = ws.filter((w) => (w.strain ?? 0) >= q.target).length;
       need = RULES.strainWorkouts;
       const fraction = Math.min(1, value / need);
-      return { value, target: need, fraction, label: `${value} / ${need} workouts at ${q.target}+ strain` };
+      return { value, target: need, fraction, label: `${value} / ${need} workouts at ${strainValue(q.target)}+ ${device().strainName}` };
     }
     case 'recovery':
       value = greenMornings(q.weekStart, recoveries);
@@ -300,7 +301,7 @@ export function review(q: ActiveQuest, data: QuestData | WorkoutLog[], today: st
   else if (q.type === 'minutes') pace = `${remaining} minutes to go: about ${Math.ceil(remaining / Math.max(1, daysLeft))} a day for ${daysLeft} day${s(daysLeft)}.`;
   else if (q.type === 'long') pace = `One session of ${q.target}+ minutes before Saturday night.`;
   else if (q.type === 'days') pace = `${remaining} more workout day${s(remaining)} needed, with ${daysLeft} day${s(daysLeft)} left.`;
-  else if (q.type === 'weight') pace = `${(Math.round(remaining * 10) / 10).toFixed(1)} lb to go. Keep your weight up to date in the WHOOP app; I check it on Sunday.`;
+  else if (q.type === 'weight') pace = `${(Math.round(remaining * 10) / 10).toFixed(1)} lb to go. Keep your weight up to date in ${device().weightSource}; I check it on Sunday.`;
   else if (q.type === 'mine') {
     pace = (q.partQuests ?? [])
       .map((part) => review({ ...q, ...part, partQuests: undefined } as ActiveQuest, data, today).pace)
@@ -308,7 +309,7 @@ export function review(q: ActiveQuest, data: QuestData | WorkoutLog[], today: st
   } else if (q.type === 'recovery') {
     const open = habitDays(q.weekStart).filter((d) => d >= today).length;
     pace = `${remaining} more green morning${s(remaining)} needed, with ${open} left.`;
-  } else if (q.type === 'strain') pace = `${remaining} more workout${s(remaining)} at ${q.target}+ strain before Saturday night.`;
+  } else if (q.type === 'strain') pace = `${remaining} more workout${s(remaining)} at ${strainValue(q.target)}+ ${device().strainName} before Saturday night.`;
   else {
     const yesterday = addDays(today, -1);
     const open = habitDays(q.weekStart).filter((d) => d >= today || (d === yesterday && !(q.checkins && d in q.checkins))).length;

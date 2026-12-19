@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react';
 
 /**
  * In local development (npm run dev on http://localhost:3000) this runs the same backend
- * file Vercel uses, so the WHOOP redirect http://localhost:3000/callback works on a PC.
+ * files Vercel uses (WHOOP and Garmin), so the WHOOP redirect http://localhost:3000/callback works on a PC.
  */
 function localApi(): Plugin {
   return {
@@ -11,9 +11,10 @@ function localApi(): Plugin {
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
         const path = (req.url || '').split('?')[0];
-        if (!path.startsWith('/api/whoop/') && path !== '/callback') return next();
+        const garmin = path.startsWith('/api/garmin/');
+        if (!garmin && !path.startsWith('/api/whoop/') && path !== '/callback') return next();
         try {
-          const mod = await server.ssrLoadModule('/api/whoop/[action].ts');
+          const mod = await server.ssrLoadModule(garmin ? '/api/garmin/[action].ts' : '/api/whoop/[action].ts');
           await mod.default(req, res);
         } catch (e) {
           next(e);

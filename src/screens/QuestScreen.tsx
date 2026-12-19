@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import type { Ctx } from '../App';
+import { device } from '../engine/device';
 import { ICON } from '../art';
 import Portrait from '../components/Portrait';
 import { doAbandon, doPickQuest, doReroll, questData, specialQuestOpen, standIn } from '../engine/game';
@@ -96,7 +97,7 @@ function WeekView({ ctx, q }: { ctx: Ctx; q: ActiveQuest }) {
   if (q.type === 'recovery') {
     const days = habitDays(q.weekStart);
     return (
-      <div className="week habit" aria-label="WHOOP recovery per morning">
+      <div className="week habit" aria-label={`${device().name} ${device().recoveryName} per morning`}>
         {days.map((date, i) => {
           const r = ctx.game.recoveries?.[date];
           const green = r !== undefined && r >= RULES.greenRecovery;
@@ -132,7 +133,7 @@ function WeekView({ ctx, q }: { ctx: Ctx; q: ActiveQuest }) {
     const lb = (kg?: number) => (kg ? `${(kg * KG_TO_LB).toFixed(1)} lb` : 'unknown');
     return (
       <p className="small muted">
-        Start: {lb(q.startWeightKg)} · Latest from WHOOP: {lb(body?.weightKg)}. Update your weight in the WHOOP app; the quest uses your latest weight on Sunday.
+        Start: {lb(q.startWeightKg)} · Latest from {device().name}: {lb(body?.weightKg)}. Update your weight in {device().weightSource}; the quest uses your latest weight on Sunday.
       </p>
     );
   }
@@ -188,13 +189,15 @@ export default function QuestScreen({ ctx }: { ctx: Ctx }) {
 
       {needsWeight && (
         <button className="notice" onClick={() => ctx.setTab('settings')}>
-          Captain Parnassus can't see your weight yet. Disconnect and reconnect WHOOP in Settings to share it.
+          Captain Parnassus can't see your weight yet.{' '}
+          {device().kind === 'garmin' ? 'Enter your height in Settings and add a weight in Garmin Connect.' : 'Disconnect and reconnect WHOOP in Settings to share it.'}
         </button>
       )}
 
       {needsRecovery && (
         <button className="notice" onClick={() => ctx.setTab('settings')}>
-          Wren can't see your WHOOP recovery yet. Disconnect and reconnect WHOOP in Settings to share it.
+          Wren can't see your {device().name} {device().recoveryName} yet.{' '}
+          {device().kind === 'garmin' ? 'The last check could not read it from Garmin.' : 'Disconnect and reconnect WHOOP in Settings to share it.'}
         </button>
       )}
 

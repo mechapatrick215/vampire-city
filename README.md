@@ -1,6 +1,6 @@
 # Vampire City
 
-A personal, ongoing pixel city-builder run by real WHOOP data. Good sleep keeps vampires away and the town growing; workout minutes earn gold to build. The rules come from the design doc.
+A personal, ongoing pixel city-builder run by real WHOOP or Garmin data. Good sleep keeps vampires away and the town growing; workout minutes earn gold to build. The rules come from the design doc.
 
 It is a web app (PWA) you add to your iPhone home screen from Chrome. No Mac or app store needed.
 
@@ -13,6 +13,7 @@ It is a web app (PWA) you add to your iPhone home screen from Chrome. No Mac or 
 | `src/engine/` | The game rules: nights, vampires, gold, buildings, disuse, the fall, weekly quests |
 | `src/screens/` | The screens: Morning recap, Town, Build, Quests, Codex, Settings |
 | `api/whoop/[action].ts` | The small backend that signs in to WHOOP and fetches sleeps and workouts |
+| `api/garmin/[action].ts` | The same for Garmin, using each player's own Garmin Personal API key |
 | `tests/`, `src/engine/*.test.ts` | Automated checks for the rules and the WHOOP sign-in |
 
 ## Put it online and on your iPhone (about 15 minutes)
@@ -45,6 +46,27 @@ You only do this once. After that, every change merged into `main` updates the a
 3. Open **Vampire City** from the home screen, go to **Settings → Connect WHOOP**, and approve.
 
 If, after approving, the home-screen app still says "Not connected", the sign-in finished in a separate browser window. That window shows a **Copy key** button: tap it, open the home-screen app, go to **Settings**, open "Connected in Chrome but this app still says not connected?", paste, and tap **Use this key**.
+
+## Playing with a Garmin instead of WHOOP
+
+Garmin needs no setup on Vercel. Each player uses their own Garmin Personal API key:
+
+1. Sign in to Garmin Connect on the web and open [Personal API Key](https://connect.garmin.com/app/settings/personalApiToken). Tap **Create Key**, accept the terms, pick how long it lasts (a year is easiest) and copy the key. Garmin shows it only once.
+2. In Vampire City, open **Settings**, paste the key under **Garmin** and tap **Connect Garmin**.
+3. Enter your height in Settings. Garmin doesn't share it, and the Watchtower's weight quests need it with your Garmin weight.
+
+The key stays on the phone. The app sends it to its own backend, which swaps it for Garmin's day-long access token and fetches the data. Nothing is stored on the server. When the key expires, create a new one and paste it again.
+
+Garmin measures things on different scales from WHOOP, so a Garmin phone uses its own numbers (all in `src/engine/device.ts`):
+
+| WHOOP | Garmin | Garmin cut-offs |
+| --- | --- | --- |
+| Sleep performance (green 85%+, amber 70%+) | Sleep score | green 80+, amber 60+ |
+| Recovery (green 67%+) | Body Battery when you wake | green 70+ |
+| Workout strain (Barracks quests 9.5 / 11 / 12.5) | Aerobic Training Effect | 3.0 / 3.5 / 4.0 |
+| Weight and height from WHOOP | Weight from Garmin Connect, height typed in Settings | |
+
+Garmin's Personal API terms say a key is for the person who created it, for their own use.
 
 ## Playing
 

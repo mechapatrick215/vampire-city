@@ -1233,6 +1233,41 @@ textarea {
   font-size: 14px;
 }
 
+/* Settings: choosing WHOOP or Garmin */
+.small-heading {
+  margin: 18px 0 6px;
+  font-size: 15px;
+  color: var(--text);
+}
+
+.steps {
+  margin: 0 0 6px;
+  padding-left: 20px;
+  color: var(--muted);
+}
+
+.steps li {
+  margin: 3px 0;
+}
+
+.steps a {
+  color: var(--gold);
+}
+
+.height-setting {
+  margin-top: 12px;
+}
+
+.inline-field input {
+  width: 4em;
+  background: var(--bg);
+  color: var(--text);
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 6px 8px;
+  font-size: 16px;
+}
+
 .ok-dot {
   display: inline-block;
   width: 9px;

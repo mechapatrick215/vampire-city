@@ -1,4 +1,5 @@
 import { addNews, nextDay } from './chatter';
+import { device } from './device';
 import { DIALOGUE, pickLine, type DialogueTopic } from './dialogue';
 import { resolveNight } from './night';
 import { GIVERS, giverOf } from './givers';
@@ -90,7 +91,7 @@ export function newGame(now: Date, today: string): GameState {
     vampiresHidden: true,
     events: [
       { text: 'The settlers have landed: 100 villagers, 3 dwellings, the Town Hall and the Dock.', tone: 'info', rule: 'cap' },
-      { text: 'Connect WHOOP in Settings and your sleep will decide how each night goes.', tone: 'info', rule: 'sleep-color' },
+      { text: 'Connect your WHOOP or Garmin in Settings and your sleep will decide how each night goes.', tone: 'info', rule: 'sleep-color' },
     ],
     dialogue: DIALOGUE.tutorial[0],
     seen: false,
@@ -211,7 +212,7 @@ function say(state: GameState, topic: DialogueTopic, seed: string): string {
 function creditWorkout(state: GameState, w: WorkoutRecord): void {
   const seen = state.workouts.find((x) => x.id === w.id);
   if (seen) {
-    // WHOOP scores strain a little after the workout ends; pick it up on a later sync.
+    // WHOOP scores strain a little after the workout ends (Garmin's Training Effect can also arrive late); pick it up on a later sync.
     if (seen.strain == null && w.strain != null) seen.strain = w.strain;
     return;
   }
@@ -230,7 +231,7 @@ export function questData(state: GameState): QuestData {
   return { workouts: state.workouts, body: state.body, recoveries: state.recoveries };
 }
 
-/** Is the player's BMI in the overweight range, by WHOOP's height and weight? */
+/** Is the player's BMI in the overweight range, by their latest height and weight? */
 export function isOverweight(body: BodyRecord | null | undefined): boolean {
   return Boolean(body && body.heightM > 0 && bmi(body.heightM, body.weightKg) >= RULES.overweightBmi);
 }
@@ -249,10 +250,10 @@ export function specialQuestOpen(state: GameState, type: QuestType): { ok: boole
 /** Can this building quest's data be measured right now (weight needs an overweight BMI, recovery needs the permission)? */
 function partUsable(state: GameState, type: QuestType): { ok: boolean; reason?: string } {
   if (type === 'recovery' && state.recoveryUnavailable) {
-    return { ok: false, reason: 'Needs your WHOOP recovery. Disconnect and reconnect WHOOP in Settings to share it.' };
+    return { ok: false, reason: device().kind === 'garmin' ? 'Needs your Garmin Body Battery, which the last check could not read.' : 'Needs your WHOOP recovery. Disconnect and reconnect WHOOP in Settings to share it.' };
   }
   if (type === 'weight' && !isOverweight(state.body)) {
-    return { ok: false, reason: state.body ? 'Weight quests are only offered while your BMI is 25 or more.' : 'Needs your weight from WHOOP.' };
+    return { ok: false, reason: state.body ? 'Weight quests are only offered while your BMI is 25 or more.' : device().kind === 'garmin' ? 'Needs your height (in Settings) and a weight from Garmin Connect.' : 'Needs your weight from WHOOP.' };
   }
   return { ok: true };
 }

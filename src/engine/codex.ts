@@ -1,10 +1,14 @@
+import { device, recoveryValue, sleepValue } from './device';
 import type { GiverId, RuleKey } from './types';
 
 /** Short rule explanations shown when you tap a number in the morning recap. */
 export const RULE_TEXT: Record<RuleKey, { title: string; body: string }> = {
   'sleep-color': {
     title: 'Night colour',
-    body: 'Each night is coloured by your WHOOP sleep performance: green at 85% and up, amber from 70% to under 85%, red under 70%. Naps are ignored.',
+    get body() {
+      const d = device();
+      return `Each night is coloured by your ${d.name} ${d.sleepName}: green at ${sleepValue(d.sleepGreen)} and up, amber from ${sleepValue(d.sleepAmber)} to under ${sleepValue(d.sleepGreen)}, red under ${sleepValue(d.sleepAmber)}. Naps are ignored.`;
+    },
   },
   growth: { title: 'Growth', body: 'Every green night brings 2 new villagers, up to the population cap.' },
   cap: {
@@ -26,7 +30,9 @@ export const RULE_TEXT: Record<RuleKey, { title: string; body: string }> = {
   },
   gold: {
     title: 'Gold',
-    body: 'Every 2 minutes of a WHOOP workout earn 1 gold (rounded down for each workout), any day of the week, credited when the workout syncs.',
+    get body() {
+      return `Every 2 minutes of a ${device().name} workout earn 1 gold (rounded down for each workout), any day of the week, credited when the workout syncs.`;
+    },
   },
   sunday: { title: 'Sunday', body: 'The quest week runs Sunday to Saturday. Sunday workouts earn gold and count toward the week that starts that day.' },
   disuse: {
@@ -46,7 +52,12 @@ export const RULE_TEXT: Record<RuleKey, { title: string; body: string }> = {
   apothecary: { title: 'Apothecary', body: '+25 percentage points to each green-night removal chance (50% becomes 75%). The herbalist offers green-morning quests.' },
   recovery: {
     title: 'Green mornings',
-    body: 'The Apothecary quest counts mornings, Sunday to Saturday, when your WHOOP recovery is 67% or more (green in WHOOP). It is read from WHOOP automatically; there is nothing to answer.',
+    get body() {
+      const d = device();
+      return d.kind === 'garmin'
+        ? `The Apothecary quest counts mornings, Sunday to Saturday, when your Garmin Body Battery is ${recoveryValue(d.greenRecovery)} or more when you wake. It is read from Garmin automatically; there is nothing to answer.`
+        : 'The Apothecary quest counts mornings, Sunday to Saturday, when your WHOOP recovery is 67% or more (green in WHOOP). It is read from WHOOP automatically; there is nothing to answer.';
+    },
   },
   mine: {
     title: 'The Mine',
@@ -75,7 +86,7 @@ export const RULE_TEXT: Record<RuleKey, { title: string; body: string }> = {
   trainingyard: { title: 'Barracks', body: '+20% gold on weekly quest rewards. The Captain of the Guard offers hard-training quests.' },
   quests: {
     title: 'Weekly quests',
-    body: 'One quest runs each week, paid out on Sunday. Reach 50% for a third of the reward, 100% for all of it. Swap freely until Wednesday. Captain Hargrave posts the default quests (workout minutes, long sessions, workout days: 20, 30, 40 gold and up). Each special building in use adds its own quests (25, 40, 55 gold): weight loss from the Watchtower while your BMI is 25 or more, reading from the Library, green WHOOP recovery from the Apothecary, the holy books from the Temple, and hard training from the Barracks. With two or more, you get three offers; once the Mine is built, one of them is always a mine quest. The week runs Sunday to Saturday. For reading and holy-book quests the app asks each morning whether you did it the day before; a day you don\'t answer counts as no.',
+    body: 'One quest runs each week, paid out on Sunday. Reach 50% for a third of the reward, 100% for all of it. Swap freely until Wednesday. Captain Hargrave posts the default quests (workout minutes, long sessions, workout days: 20, 30, 40 gold and up). Each special building in use adds its own quests (25, 40, 55 gold): weight loss from the Watchtower while your BMI is 25 or more, reading from the Library, green mornings from the Apothecary, the holy books from the Temple, and hard training from the Barracks. With two or more, you get three offers; once the Mine is built, one of them is always a mine quest. The week runs Sunday to Saturday. For reading and holy-book quests the app asks each morning whether you did it the day before; a day you don\'t answer counts as no.',
   },
   recruit: {
     title: 'Recruiting settlers',
@@ -85,7 +96,12 @@ export const RULE_TEXT: Record<RuleKey, { title: string; body: string }> = {
     title: 'Morale',
     body: 'Morale is set by the moons of the last 7 nights: 4 or more green makes it high, 4 or more amber medium, 4 or more red low. With no colour at 4, it stays as it was. On a night with low morale there is a 25% chance that 1 to 5 villagers give up and leave town. They are not dead, so the Town Hall does not record them. On a morning with high morale there is a 25% chance that 1 to 5 newcomers arrive, if the dwellings have room.',
   },
-  'no-record': { title: 'No sleep record', body: 'A night WHOOP did not record is a non-event. Nothing happens, and streaks are neither broken nor extended.' },
+  'no-record': {
+    title: 'No sleep record',
+    get body() {
+      return `A night ${device().name} did not record is a non-event. Nothing happens, and streaks are neither broken nor extended.`;
+    },
+  },
 };
 
 export interface CodexPage {
@@ -116,7 +132,7 @@ export const CODEX: CodexPage[] = [
     kind: 'mechanics',
     hint: 'Build the Library.',
     body: [
-      'Each WHOOP main sleep resolves one night, in this order: the night colour and morale, the Temple roll, warnings or new vampires, losses, villagers leaving on low morale, then growth and vampire removal, newcomers on high morale, then the fall check, then disuse.',
+      'Each main sleep (naps don’t count) resolves one night, in this order: the night colour and morale, the Temple roll, warnings or new vampires, losses, villagers leaving on low morale, then growth and vampire removal, newcomers on high morale, then the fall check, then disuse.',
       'Losses use the vampires who were in town at dusk, so a new vampire starts biting on the next bad night, not the one it arrived.',
       'Every roll is seeded by the date, so replaying a night always gives the same result.',
     ],
@@ -237,10 +253,14 @@ export const CODEX: CodexPage[] = [
     kind: 'townsfolk',
     giver: 'herbalist',
     hint: 'Build the Apothecary.',
-    body: [
-      'Wren grew up in the ruined town’s old herb garden, the only thing there that never stopped growing. She can tell how a person slept by the colour of their cheeks, and she is rarely wrong. Her sage bundles hang over every door in town, and she swears the vampires can smell a rested house.',
-      'Her quests ask for green mornings: a WHOOP recovery of 67% or more. Recovery reads your heart rate variability and resting heart rate, so a green morning means your body has bounced back and is ready for strain. Earning them steadily comes from good sleep, enough water, less late alcohol and real rest days, and it shows up as better mood, focus and resistance to illness.',
-    ],
+    get body() {
+      return [
+        'Wren grew up in the ruined town’s old herb garden, the only thing there that never stopped growing. She can tell how a person slept by the colour of their cheeks, and she is rarely wrong. Her sage bundles hang over every door in town, and she swears the vampires can smell a rested house.',
+        device().kind === 'garmin'
+            ? `Her quests ask for green mornings: a Garmin Body Battery of ${recoveryValue(device().greenRecovery)} or more when you wake. Body Battery reads your heart rate variability, stress and sleep, so a green morning means your body has bounced back and is ready for hard training. Earning them steadily comes from good sleep, enough water, less late alcohol and real rest days, and it shows up as better mood, focus and resistance to illness.`
+            : 'Her quests ask for green mornings: a WHOOP recovery of 67% or more. Recovery reads your heart rate variability and resting heart rate, so a green morning means your body has bounced back and is ready for strain. Earning them steadily comes from good sleep, enough water, less late alcohol and real rest days, and it shows up as better mood, focus and resistance to illness.',
+      ];
+    },
   },
   {
     id: 'folk-priest',
@@ -259,10 +279,12 @@ export const CODEX: CodexPage[] = [
     kind: 'townsfolk',
     giver: 'guard',
     hint: 'Build the Barracks.',
-    body: [
-      'Ostrander served under three kings and outlived all of them, which he puts down to running up hills. He trains the town guard at dawn, in all weather, and runs every drill alongside them. Ask about the scar across his jaw and he will say it was a fish. Nobody believes him.',
-      'His quests ask for hard workouts, high WHOOP strain. Pushing your heart hard a few times a week is one of the best ways to raise your cardio fitness, which is among the strongest signs of a long and healthy life. It builds strength and stamina, sharpens mood and helps you sleep deeply. Pair it with rest days so your body can rebuild.',
-    ],
+    get body() {
+      return [
+        'Ostrander served under three kings and outlived all of them, which he puts down to running up hills. He trains the town guard at dawn, in all weather, and runs every drill alongside them. Ask about the scar across his jaw and he will say it was a fish. Nobody believes him.',
+        `His quests ask for hard workouts, high ${device().name} ${device().strainName}. Pushing your heart hard a few times a week is one of the best ways to raise your cardio fitness, which is among the strongest signs of a long and healthy life. It builds strength and stamina, sharpens mood and helps you sleep deeply. Pair it with rest days so your body can rebuild.`,
+      ];
+    },
   },
   {
     id: 'folk-mayor',

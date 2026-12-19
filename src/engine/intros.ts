@@ -1,3 +1,4 @@
+import { device } from './device';
 import type { GiverId } from './types';
 
 /**
@@ -24,19 +25,23 @@ export const INTROS: Partial<Record<GiverId, { heading: string; lines: string[] 
   },
   guard: {
     heading: 'The Barracks are raised',
-    lines: [
-      'Barracks! Finally, somewhere to sweat that isn’t the fish market. Good work.',
-      'A town with trained fighters is a town that pays its debts: every weekly quest reward now comes with a fifth more gold on top.',
-      'I will be watching your WHOOP strain, too. Push three hard workouts in a week and there is coin in it. My quests will turn up on the board from time to time.',
-    ],
+    get lines() {
+      return [
+        'Barracks! Finally, somewhere to sweat that isn’t the fish market. Good work.',
+        'A town with trained fighters is a town that pays its debts: every weekly quest reward now comes with a fifth more gold on top.',
+        `I will be watching your ${device().name} ${device().strainName}, too. Push three hard workouts in a week and there is coin in it. My quests will turn up on the board from time to time.`,
+      ];
+    },
   },
   herbalist: {
     heading: 'The Apothecary is open',
-    lines: [
-      'Well now, an apothecary! The whole town smells of sage and hope already. Thank you.',
-      'My tinctures help a rested town drive the vampires off sooner: every green night now has a better chance of sending one back to the woods.',
-      'And I will be watching how you wake. Show me green mornings on your WHOOP recovery, enough of them in a week, and you will be paid. Look for my notes on the quest board now and then.',
-    ],
+    get lines() {
+      return [
+        'Well now, an apothecary! The whole town smells of sage and hope already. Thank you.',
+        'My tinctures help a rested town drive the vampires off sooner: every green night now has a better chance of sending one back to the woods.',
+        `And I will be watching how you wake. Show me green mornings on your ${device().name} ${device().recoveryName}, enough of them in a week, and you will be paid. Look for my notes on the quest board now and then.`,
+      ];
+    },
   },
   priest: {
     heading: 'The Temple is consecrated',
