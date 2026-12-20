@@ -37,8 +37,8 @@ export const DEVICES: Record<DeviceKind, DeviceProfile> = {
     name: 'WHOOP',
     sleepName: 'sleep performance',
     sleepUnit: '%',
-    sleepGreen: 85,
-    sleepAmber: 70,
+    sleepGreen: 80,
+    sleepAmber: 60,
     recoveryName: 'recovery',
     recoveryUnit: '%',
     // WHOOP itself calls 67% or more green.

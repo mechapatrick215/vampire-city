@@ -187,8 +187,8 @@ describe('Garmin rules', () => {
 
   it('keeps the WHOOP numbers for WHOOP players', () => {
     setDevice('whoop');
-    expect(colorFor(85)).toBe('green');
-    expect(colorFor(84)).toBe('amber');
+    expect(colorFor(80)).toBe('green');
+    expect(colorFor(79)).toBe('amber');
     expect(questLabel('strain', 11)).toBe('3 workouts of 11+ strain');
     expect(questLabel('recovery', 4)).toBe('Green WHOOP recovery (67%+) on 4 of 7 mornings');
   });

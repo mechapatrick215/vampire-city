@@ -61,7 +61,7 @@ Garmin measures things on different scales from WHOOP, so a Garmin phone uses it
 
 | WHOOP | Garmin | Garmin cut-offs |
 | --- | --- | --- |
-| Sleep performance (green 85%+, amber 70%+) | Sleep score | green 80+, amber 60+ |
+| Sleep performance (green 80%+, amber 60%+) | Sleep score | green 80+, amber 60+ |
 | Recovery (green 67%+) | Body Battery when you wake | green 70+ |
 | Workout strain (Barracks quests 9.5 / 11 / 12.5) | Aerobic Training Effect | 3.0 / 3.5 / 4.0 |
 | Weight and height from WHOOP | Weight from Garmin Connect, height typed in Settings | |

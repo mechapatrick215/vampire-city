@@ -24,10 +24,10 @@ function nightsFor(t: Town, perfs: number[], start = 1) {
 
 describe('sleep colour', () => {
   it('uses the doc thresholds', () => {
-    expect(colorFor(85)).toBe('green');
-    expect(colorFor(84.9)).toBe('amber');
-    expect(colorFor(70)).toBe('amber');
-    expect(colorFor(69.9)).toBe('red');
+    expect(colorFor(80)).toBe('green');
+    expect(colorFor(79.9)).toBe('amber');
+    expect(colorFor(60)).toBe('amber');
+    expect(colorFor(59.9)).toBe('red');
   });
 });
 
