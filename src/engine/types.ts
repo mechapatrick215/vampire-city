@@ -320,6 +320,16 @@ export interface GameState {
   azuriteFrom?: string;
   /** The ship-returns cutscene: shown once, the next time the app opens after the ship comes back. */
   shipNews?: ShipNews | null;
+  /** The vampire cutscene: shown once, the next time the app opens after vampires appear (from none) or are all gone. */
+  vampireNews?: VampireNews | null;
+}
+
+export interface VampireNews {
+  /** appear: the first vampire, or the first after the town was free of them. gone: the last one was destroyed or driven out. */
+  kind: 'appear' | 'gone';
+  /** The morning it happened. */
+  date: string;
+  seen: boolean;
 }
 
 export interface AzuriteSale {

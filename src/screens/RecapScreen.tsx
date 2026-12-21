@@ -4,6 +4,7 @@ import { sleepValue } from '../engine/device';
 import { art, ICON, moonFor } from '../art';
 import Portrait from '../components/Portrait';
 import { GIVERS } from '../engine/givers';
+import { cutscenesToday, doReplayCutscenes } from '../engine/game';
 import { prettyDate } from '../engine/time';
 import type { Recap, RuleKey } from '../engine/types';
 
@@ -125,9 +126,17 @@ export default function RecapScreen({ ctx }: { ctx: Ctx }) {
   const recaps = [...ctx.game.recaps].reverse();
   const [showAll, setShowAll] = useState(false);
   const [latest, ...older] = recaps;
+  const replay = cutscenesToday(ctx.game, ctx.today).length > 0;
   return (
     <div className="stack">
-      <h1 className="title">Morning recap</h1>
+      <div className="title-row">
+        <h1 className="title">Morning recap</h1>
+        {replay && (
+          <button className="replay-cut" onClick={() => ctx.update((g) => doReplayCutscenes(g, ctx.today))} aria-label="Watch today's cutscene again" title="Watch today's cutscene again">
+            <img src={ICON.scroll} alt="" />
+          </button>
+        )}
+      </div>
       {!ctx.connected && (
         <button className="notice" onClick={() => ctx.setTab('settings')}>
           Not connected to WHOOP or Garmin yet. Tap here to connect, or try the game with the test tools in Settings.
