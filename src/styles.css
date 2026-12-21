@@ -639,6 +639,12 @@ button {
   flex-shrink: 0;
 }
 
+/* the text side takes the rest of the card, so its width never follows whatever text is showing (the graveyard measures it) */
+.picked > div {
+  flex: 1;
+  min-width: 0;
+}
+
 .picked h3 {
   margin: 0 0 2px;
   font-family: var(--pixel);

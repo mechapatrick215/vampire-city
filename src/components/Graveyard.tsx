@@ -119,9 +119,11 @@ export function Graveyard({ lost }: { lost: LostVillager[] }) {
         {picked ? (
           <>
             <b>{picked.name}</b>
-            <span className="muted">{picked.job}</span>
-            <span className="dates">
-              {shortDate(picked.arrived)} – <span className="died">{shortDate(picked.died)}</span>
+            <span className="line">
+              <span className="dates">
+                {shortDate(picked.arrived)} – <span className="died">{shortDate(picked.died)}</span>
+              </span>
+              <span className="muted">{picked.job}</span>
             </span>
           </>
         ) : (
