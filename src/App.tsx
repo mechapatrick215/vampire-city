@@ -17,7 +17,8 @@ import RuleSheet from './components/RuleSheet';
 import CheckinPrompt from './components/CheckinPrompt';
 import MoraleSplash from './components/MoraleSplash';
 import ShipSplash from './components/ShipSplash';
-import { moraleNewsDue, shipNewsDue } from './engine/game';
+import VampireSplash from './components/VampireSplash';
+import { moraleNewsDue, shipNewsDue, vampireNewsDue } from './engine/game';
 import VillageNamePrompt from './components/VillageNamePrompt';
 
 // The rules and wording follow the wearable this phone plays with.
@@ -326,6 +327,9 @@ export default function App() {
         <VillageNamePrompt ctx={ctx} />
       ) : moraleNewsDue(game) ? (
         <MoraleSplash ctx={ctx} />
+      ) : vampireNewsDue(game) ? (
+        // Vampires coming or going are shown after the morale cutscene, before the ship.
+        <VampireSplash ctx={ctx} />
       ) : shipNewsDue(game) ? (
         // If morale changed the same day, the ship comes in after the morale cutscene is closed.
         <ShipSplash ctx={ctx} />

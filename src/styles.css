@@ -2023,6 +2023,12 @@ textarea {
 .morale-splash.ship {
   background: radial-gradient(circle at 50% 35%, #23332ecc, #0b0d12f2 70%);
 }
+.morale-splash.vampires-appear {
+  background: radial-gradient(circle at 50% 35%, #3a1218cc, #07080cf5 70%);
+}
+.morale-splash.vampires-gone {
+  background: radial-gradient(circle at 50% 35%, #4a3a1ecc, #0b0d12f2 70%);
+}
 .ship-giver {
   display: flex;
   gap: 10px;

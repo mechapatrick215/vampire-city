@@ -25,7 +25,7 @@ import { chance, makeRng } from './rng';
 import { PROSPECT_INTRO, PROSPECT_INTRO_AGAIN } from './intros';
 import { addVillagers, ensureStories, redateRoster, syncRoster } from './roster';
 import { MORALE_NIGHTS, moraleFor } from './morale';
-import type { BodyRecord, Building, BuildKind, GameState, ShipNews, VillageRecords, WitchHunt, GiverId, GiverIntro, NightLog, QuestOffer, QuestType, Recap, RecapEvent, SleepRecord, SpecialKind, WorkoutRecord } from './types';
+import type { BodyRecord, Building, BuildKind, GameState, ShipNews, VampireNews, VillageRecords, WitchHunt, GiverId, GiverIntro, NightLog, QuestOffer, QuestType, Recap, RecapEvent, SleepRecord, SpecialKind, WorkoutRecord } from './types';
 
 const KEEP_SNAPSHOTS = 10;
 const KEEP_RECAPS = 120;
@@ -148,6 +148,29 @@ export function doDismissMorale(prev: GameState): GameState {
   if (!moraleNewsDue(prev)) return prev;
   const state = clone(prev);
   state.moraleNews!.seen = true;
+  return state;
+}
+
+/**
+ * Note vampires coming to a town that had none, or the last of them going, for the cutscene. If the opposite happened
+ * since the player last looked (they came and went again), the two cancel out and nothing is shown.
+ */
+function noteVampires(state: GameState, before: number, after: number, date: string): void {
+  const kind = before === 0 && after > 0 ? 'appear' : before > 0 && after === 0 ? 'gone' : null;
+  if (!kind) return;
+  const open = vampireNewsDue(state);
+  state.vampireNews = open && open.kind !== kind ? null : { kind, date, seen: false };
+}
+
+/** The vampire cutscene to show when the app opens, if vampires appeared or were all gone since it was last shown. */
+export function vampireNewsDue(state: GameState): VampireNews | null {
+  return state.vampireNews && !state.vampireNews.seen ? state.vampireNews : null;
+}
+
+export function doDismissVampires(prev: GameState): GameState {
+  if (!vampireNewsDue(prev)) return prev;
+  const state = clone(prev);
+  state.vampireNews!.seen = true;
   return state;
 }
 
@@ -295,6 +318,8 @@ function nightToRecap(state: GameState, sleep: SleepRecord, today: string, seedK
   }
   state.town = result.town;
   noteMorale(state, result.moraleBefore, result.morale, date);
+  // A fallen town starts again without vampires: that is not the town defeating them.
+  if (!result.fell) noteVampires(state, before.vampires, state.town.vampires, date);
   const low = result.fell ? 0 : state.town.population;
   noteRecords(state, low);
   checkNewcomers(state, date, low);
@@ -752,6 +777,7 @@ function checkWitches(state: GameState, today: string): void {
   const t = state.town;
   const found = witchOutcome(hunt);
   const killed = Math.min(found, t.vampires);
+  noteVampires(state, t.vampires, t.vampires - killed, today);
   t.vampires -= killed;
   let lines: string[];
   if (found === 0) {

@@ -30,6 +30,8 @@
     "vc_cut_morale_low",
     "vc_cut_morale_medium",
     "vc_cut_ship_return",
+    "vc_cut_vampires_appear",
+    "vc_cut_vampires_gone",
     "vc_icon_azurite",
     "vc_icon_ui_sheet",
     "vc_map_region_day",
