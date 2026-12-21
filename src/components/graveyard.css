@@ -51,20 +51,55 @@
   filter: drop-shadow(2px 2px 1px rgba(0, 0, 0, 0.45));
 }
 
+.graveyard .stone:focus-visible {
+  outline: none;
+}
+
+/* the picked stone: a hard 2px candle-gold outline, the size of one sprite pixel, instead of a soft glow */
 .graveyard .stone.open svg,
 .graveyard .stone.open img {
-  filter: drop-shadow(0 0 2px #e9d9a8) brightness(1.25);
+  filter: drop-shadow(2px 0 0 #f4cf5e) drop-shadow(-2px 0 0 #f4cf5e) drop-shadow(0 2px 0 #f4cf5e)
+    drop-shadow(0 -2px 0 #f4cf5e) drop-shadow(2px 2px 1px rgba(0, 0, 0, 0.45));
+}
+
+/* ...that flickers between two golds in hard steps, like a 16-bit menu cursor */
+.graveyard .stone.open img,
+.graveyard .stone.open svg {
+  animation: grave-pick 0.9s steps(1) infinite;
+}
+
+@keyframes grave-pick {
+  50% {
+    filter: drop-shadow(2px 0 0 #fff1b8) drop-shadow(-2px 0 0 #fff1b8) drop-shadow(0 2px 0 #fff1b8)
+      drop-shadow(0 -2px 0 #fff1b8) drop-shadow(2px 2px 1px rgba(0, 0, 0, 0.45));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .graveyard .stone.open img,
+  .graveyard .stone.open svg {
+    animation: none;
+  }
 }
 
 .epitaph {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 8px;
-  min-height: 34px;
+  height: 44px;
   padding-top: 6px;
   font-size: 12px;
   line-height: 1.35;
+}
+
+/* two fixed lines, the name over the dates and trade, so reading a stone never changes the card's height */
+.epitaph > *,
+.epitaph .line {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.epitaph .line .dates {
+  margin-right: 8px;
 }
 
 .epitaph b {
