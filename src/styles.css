@@ -79,6 +79,30 @@ button {
   letter-spacing: 0.5px;
 }
 
+.title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.replay-cut {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 2px solid var(--gold);
+  border-radius: 4px;
+  background: #1a1d26;
+  cursor: pointer;
+}
+.replay-cut img {
+  width: 28px;
+  height: 28px;
+  image-rendering: pixelated;
+}
+
 .subtitle {
   font-family: var(--pixel);
   font-size: 18px;

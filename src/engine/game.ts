@@ -174,6 +174,26 @@ export function doDismissVampires(prev: GameState): GameState {
   return state;
 }
 
+/** The cutscenes that played (or are waiting to play) today: morale, vampires, the ship. */
+export function cutscenesToday(state: GameState, today: string): ('morale' | 'vampires' | 'ship')[] {
+  const out: ('morale' | 'vampires' | 'ship')[] = [];
+  if (state.moraleNews?.date === today) out.push('morale');
+  if (state.vampireNews?.date === today) out.push('vampires');
+  if (state.shipNews?.date === today) out.push('ship');
+  return out;
+}
+
+/** Play today's cutscenes again, in their usual order, from the scroll on the Morning screen. */
+export function doReplayCutscenes(prev: GameState, today: string): GameState {
+  const which = cutscenesToday(prev, today);
+  if (!which.length) return prev;
+  const state = clone(prev);
+  if (which.includes('morale')) state.moraleNews!.seen = false;
+  if (which.includes('vampires')) state.vampireNews!.seen = false;
+  if (which.includes('ship')) state.shipNews!.seen = false;
+  return state;
+}
+
 /** Older saves get their records from the mornings they still remember. */
 function ensureRecords(state: GameState): VillageRecords {
   return (state.records ??= recordsFromHistory(state));

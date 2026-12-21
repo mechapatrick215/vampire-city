@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { doDismissVampires, newGame, simulateNight, tick, vampireNewsDue } from './game';
+import { cutscenesToday, doDismissVampires, doReplayCutscenes, newGame, simulateNight, tick, vampireNewsDue } from './game';
 import { addDays } from './time';
 import type { Color, GameState } from './types';
 
@@ -66,5 +66,18 @@ describe('vampire cutscenes', () => {
       }
     }
     throw new Error('no successful hunt found');
+  });
+});
+
+describe('watching today’s cutscene again', () => {
+  it('offers today’s cutscenes again, in order, but not older ones', () => {
+    let g = untilVampires(newGame(now, DAY));
+    const date = vampireNewsDue(g)!.date;
+    g = doDismissVampires(g);
+    expect(cutscenesToday(g, date)).toContain('vampires');
+    expect(cutscenesToday(g, addDays(date, 1))).toEqual([]);
+    g = doReplayCutscenes(g, date);
+    expect(vampireNewsDue(g)).toMatchObject({ kind: 'appear' });
+    expect(doReplayCutscenes(g, addDays(date, 1))).toBe(g);
   });
 });
